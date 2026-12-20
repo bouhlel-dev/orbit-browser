@@ -54,6 +54,7 @@ jobs:
       - name: Build Windows installer (NSIS)
         run: pnpm --filter @orbit/browser dist:win
         # NOTE: signing happens only when CSC_* secrets are present.
+        # dist:win uses --publish never; the draft release is created below.
 
       - name: Checksums
         run: |
