@@ -1,0 +1,33 @@
+{
+  "name": "orbit",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Orbit — a browser where everything orbits around you.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @orbit/browser dev",
+    "build": "pnpm -r build",
+    "start": "pnpm --filter @orbit/browser start",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:rust": "cargo test -p orbit-core",
+    "bench:rust": "cargo bench -p orbit-core --bench ranking -- --noplot",
+    "e2e": "pnpm --filter @orbit/browser e2e",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json,css,yml,yaml}\"",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@orbit/shared": ["packages/shared/src/index.ts"],
+      "@orbit/shared/*": ["packages/shared/src/*"],
+      "@orbit/ipc-contract": ["packages/ipc-contract/src/index.ts"],
+      "@orbit/ui-theme": ["packages/ui-theme/src/index.ts"],
+      "@orbit/ui-theme/*": ["packages/ui-theme/src/*"]
+    }
+  }
+}

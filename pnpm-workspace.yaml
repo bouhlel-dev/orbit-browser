@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+  - services/*
+  - crates/*
+  - eval
+  - tests/*
+
+onlyBuiltDependencies:
+  - electron
+  - esbuild

@@ -1,0 +1,158 @@
+<p align="center">
+  <img src="packages/ui-theme/assets/orbit-mark.svg" width="72" height="72" alt="Orbit logo" />
+</p>
+
+<h1 align="center">Orbit</h1>
+
+<p align="center">A browser where everything orbits around you.</p>
+
+Orbit is a desktop browser built on Electron and Chromium. It replaces the
+classic chrome with **Orbits** - colour-coded workspaces that keep tabs,
+history and bookmarks in their own ring. The interface follows Material Design
+3 with a generated, orbit-themed palette, and ships in English, French and
+Japanese.
+
+> **Status: Milestone 6 - packaging/updates/docs polish (in progress).** Orbit
+> has packaging config (electron-builder), an opt-in update-feed scaffold, and
+> release documentation. Code signing, real update hosting, and store/release
+> publishing still require external credentials and infrastructure.
+
+## Highlights
+
+- **Chromium engine, Orbit chrome.** Each tab is a real `WebContentsView`;
+  Orbit never ships its own renderer engine.
+- **Orbits (workspaces).** Six preset accents, ring markers in the rail,
+  `Ctrl+1…6` switching, and a separate session partition per Orbit.
+- **Fast omnibox.** URL/file/search normalisation plus fuzzy ranking over
+  history, bookmarks and open tabs. No network round-trip.
+- **Jump palette.** `Ctrl+Space` finds a tab, bookmark or URL from anywhere.
+- **Material Design 3.** Every colour is a generated M3 role — no hard-coded
+  hex in the UI. Light, dark and true-black **Eclipse** themes.
+- **Local data.** History, bookmarks, workspaces, settings and the session live
+  in a local SQLite database (sql.js). Nothing leaves the machine.
+- **Locked-down IPC.** Sandboxed renderers, context isolation, a strict
+  channel allowlist and Zod validation on every payload.
+
+## Requirements
+
+- Node.js **22+** (developed on Node 24)
+- pnpm **10** (`corepack enable && corepack prepare pnpm@10.15.0 --activate`)
+- Windows, macOS or Linux with a desktop session (Electron needs a display)
+
+## Quick start
+
+```bash
+pnpm install          # installs workspace packages and Electron
+pnpm dev              # electron-vite dev server + Electron window
+```
+
+Production build and preview:
+
+```bash
+pnpm build            # bundle main, preload and renderer
+pnpm start            # run the built app
+```
+
+Quality gates:
+
+```bash
+pnpm typecheck        # tsc for every package and app
+pnpm test             # unit tests (shared, IPC contract, theme tokens)
+pnpm e2e              # Playwright drives the real Electron app
+pnpm format           # Prettier
+pnpm icons            # regenerate SVG/PNG brand assets
+```
+
+If Electron's binary was skipped during install, run
+`node node_modules/electron/install.js` and retry.
+
+## Keyboard shortcuts
+
+| Shortcut                                 | Action                   |
+| ---------------------------------------- | ------------------------ |
+| `Ctrl/Cmd+Space`                         | Open Jump                |
+| `Ctrl/Cmd+L`, `F6`                       | Focus the omnibox        |
+| `Ctrl/Cmd+T` / `Ctrl/Cmd+W`              | New tab / close tab      |
+| `Ctrl/Cmd+R` / `Ctrl/Cmd+Shift+R`        | Reload / hard reload     |
+| `Ctrl/Cmd+H`                             | History                  |
+| `Ctrl/Cmd+Shift+O`                       | Bookmarks                |
+| `Ctrl/Cmd+,`                             | Settings                 |
+| `Ctrl/Cmd+Tab` / `Ctrl/Cmd+Shift+Tab`    | Next / previous tab      |
+| `Ctrl/Cmd+1…6`                           | Switch Orbit             |
+| `Ctrl/Cmd++`, `Ctrl/Cmd+-`, `Ctrl/Cmd+0` | Zoom in / out / reset    |
+| `Alt+←`, `Alt+→`                         | Back / forward           |
+| `Enter` / `Ctrl/Cmd+Enter` in omnibox    | Open here / in a new tab |
+| `F12`, `Ctrl/Cmd+Shift+I/J`              | Developer tools          |
+
+Shortcuts are resolved from one shared map: the chrome renderer handles them
+when the UI has focus, and the main process handles them when a web view does.
+
+## Repository layout
+
+```
+apps/browser            Electron app (main, preload, React chrome renderer)
+  src/main              window, TabManager, SQLite store, validated IPC
+  src/renderer          Orbit UI (React 19 + zustand)
+  tests/e2e             Playwright suite against the packaged entry
+packages/core           Rust-backed URL/omnibox core with JS fallback
+packages/shared         URL/omnibox/i18n/commands, shared types
+packages/ipc-contract   Zod schemas + the typed preload bridge
+packages/ui-theme       M3 tokens, themes, fonts, logo and primitives
+scripts/generate-icons  dependency-free SVG/PNG asset generator
+docs/design.md          design, architecture and security notes
+BENCHMARKS.md           measured budgets
+```
+
+The wider monorepo (`apps/search-web`, `crates/*`, `services/*`, `eval/`,
+`deploy/`, `tests/*`) hosts the Rust core and future search/adblock milestones.
+
+## Current status
+
+- **M1 shell:** Electron main/preload/renderer, native `WebContentsView` tabs, omnibox, history/bookmarks, workspaces (Orbits), themes, i18n, security baseline, e2e harness.
+- **M2 core:** Rust core crate (`crates/orbit-core`) for URL/query parsing, ranking, and token index + napi-rs bridge scaffold (`crates/orbit-napi`) and JS wrapper/fallback (`@orbit/core`).
+- **M3 Shield:** local ad/tracker blocking (bundled filter lists), per-site Shield controls/stats, and permission prompts with remembered per-origin decisions.
+- **M4 local search:** in-memory local index over history/bookmarks/open tabs; omnibox suggestions and `orbit://search` use local matches.
+- **M5 Orbit Search slice:** search service (`services/search`) with a local crawler/index pipeline (SQLite store, robots/politeness, freshness, enqueue API) + search web app (`apps/search-web`); browser can fetch web-index results via validated IPC with safe fallback.
+- **M6 packaging/docs (scaffold):** electron-builder config/scripts, opt-in update feed scaffold, release checklist.
+
+## Known limits
+
+- Search crawler/index is a minimal local pipeline (polite single-process); not a distributed web-scale crawler yet.
+- No code signing/notarization, real update feed hosting, or published release artifacts configured.
+- Native Rust N-API build needs a Windows `libnode` import library on this machine; JS fallback is active.
+- No extensions, sync, downloads UI, tab groups, profiles, or crash reporting.
+
+## Security posture
+
+- `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, and a
+  preload that exposes a minimal typed bridge.
+- Strict CSP in the chrome renderer; web content runs only in its own view.
+- Every `invoke` is checked against a Zod schema and the sending window; there
+  is no `ipcMain.on` wildcard surface.
+- Web tabs use `persist:orbit-<id>` partitions; navigation is restricted to
+  `http(s)` (plus `orbit:` internally), and permission requests are denied.
+
+See [docs/design.md](docs/design.md) for the full model and
+[BENCHMARKS.md](BENCHMARKS.md) for measured numbers.
+
+## Search service (M5)
+
+```bash
+pnpm --filter @orbit/search-service dev
+pnpm --filter @orbit/search-web dev
+```
+
+The browser queries `http://127.0.0.1:4174` by default (`ORBIT_SEARCH_API` overrides).
+
+## Packaging (M6 scaffold)
+
+```bash
+pnpm --filter @orbit/browser pack      # unpacked build
+pnpm --filter @orbit/browser dist:win  # Windows NSIS installer (unsigned unless configured)
+```
+
+Updates are opt-in: set `ORBIT_UPDATE_FEED_URL` to a real feed URL for packaged builds. Signing/publishing require platform credentials and are not configured in this repo.
+
+## License
+
+MIT.

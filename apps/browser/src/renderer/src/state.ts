@@ -1,0 +1,82 @@
+import { create } from 'zustand'
+import {
+  createTranslator,
+  resolveLanguage,
+  type BrowserSnapshot,
+  type Language,
+  type TabInfo,
+} from '@orbit/shared'
+
+export interface ToastState {
+  id: number
+  message: string
+}
+
+interface OrbitState {
+  snapshot: BrowserSnapshot | null
+  focusNonce: number
+  toast: ToastState | null
+  jumpOpen: boolean
+  overlayCount: number
+  setSnapshot: (snapshot: BrowserSnapshot) => void
+  focusOmnibox: () => void
+  notify: (message: string) => void
+  dismissToast: (id: number) => void
+  openJump: () => void
+  closeJump: () => void
+  /** Reserve the content area for a chrome overlay (menus, dropdowns). */
+  holdOverlay: () => () => void
+}
+
+let toastId = 0
+
+export const useOrbit = create<OrbitState>((set, get) => ({
+  snapshot: null,
+  focusNonce: 0,
+  toast: null,
+  jumpOpen: false,
+  overlayCount: 0,
+  setSnapshot: (snapshot) => set({ snapshot }),
+  focusOmnibox: () => set((state) => ({ focusNonce: state.focusNonce + 1 })),
+  notify: (message) => {
+    const id = ++toastId
+    set({ toast: { id, message } })
+    setTimeout(() => {
+      set((state) => (state.toast?.id === id ? { toast: null } : {}))
+    }, 3200)
+  },
+  dismissToast: (id) => set((state) => (state.toast?.id === id ? { toast: null } : {})),
+  openJump: () => set({ jumpOpen: true }),
+  closeJump: () => set({ jumpOpen: false }),
+  holdOverlay: () => {
+    set((state) => ({ overlayCount: state.overlayCount + 1 }))
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      if (get().overlayCount === 0) return
+      set((state) => ({ overlayCount: Math.max(0, state.overlayCount - 1) }))
+    }
+  },
+}))
+
+export function useLanguage(): Language {
+  const preference = useOrbit((state) => state.snapshot?.settings.language ?? 'system')
+  if (preference === 'system') return resolveLanguage(navigator.language)
+  return preference
+}
+
+export function useT() {
+  const language = useLanguage()
+  return createTranslator(language)
+}
+
+export function activeTabOf(snapshot: BrowserSnapshot | null): TabInfo | null {
+  if (!snapshot?.activeTabId) return null
+  return snapshot.tabs.find((tab) => tab.id === snapshot.activeTabId) ?? null
+}
+
+export function orbitTabsOf(snapshot: BrowserSnapshot | null): TabInfo[] {
+  if (!snapshot) return []
+  return snapshot.tabs.filter((tab) => tab.orbitId === snapshot.activeOrbitId)
+}

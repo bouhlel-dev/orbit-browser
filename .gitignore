@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+out/
+dist/
+**/dist/
+**/out/
+
+# Test/runtime artifacts
+test-results/
+coverage/
+*.log
+.pnpm-debug.log*
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Env/secrets
+.env
+.env.*
+*.pfx
+*.p12
+cert.b64.txt
+
+# Local data
+services/search/data/
+*.sqlite
+*.db
+
+# Rust
+/target/
+
+# Temporary
+_tmp_*
+tmp-*

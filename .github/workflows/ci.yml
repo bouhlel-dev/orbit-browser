@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile=false
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build browser
+        run: pnpm --filter @orbit/browser build
+
+      - name: Build search service
+        run: pnpm --filter @orbit/search-service build
+
+      - name: Build search web
+        run: pnpm --filter @orbit/search-web build
+
+      - name: E2E
+        run: pnpm e2e

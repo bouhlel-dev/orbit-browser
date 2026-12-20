@@ -1,0 +1,36 @@
+{
+  "name": "@orbit/ui-theme",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "style": "./src/styles/base.css",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles": "./src/styles/base.css",
+    "./assets/*": "./assets/*"
+  },
+  "scripts": {
+    "build": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-jp": "^5.2.5",
+    "@fontsource-variable/roboto-flex": "^5.2.5",
+    "@fontsource-variable/roboto-mono": "^5.2.5",
+    "@material/material-color-utilities": "^0.3.0",
+    "@orbit/shared": "workspace:*",
+    "material-symbols": "^0.27.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.2",
+    "react": "^19.1.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}

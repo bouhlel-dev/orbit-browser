@@ -1,0 +1,121 @@
+name: Release Windows (GitHub scaffold)
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Release channel label (informational)'
+        required: false
+        default: 'manual'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  package-windows:
+    name: Package Windows (unsigned unless secrets configured)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      # electron-builder Windows code signing. Provide real secrets to enable signing.
+      CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK || '' }}
+      CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD || '' }}
+      # Optional: Azure Trusted Signing / other provider env vars can be added here when chosen.
+      # electron-updater uses GitHub Releases (publish config in electron-builder.yml). No Squirrel feed URL needed.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build Windows installer (NSIS)
+        run: pnpm --filter @orbit/browser dist:win
+        # NOTE: signing happens only when CSC_* secrets are present.
+
+      - name: Checksums
+        run: |
+          $files = Get-ChildItem -Path apps/browser/dist -File -Include *.exe,*.msi,*.zip,*.blockmap,*.yml -Recurse
+          if ($files) {
+            $files | Get-FileHash -Algorithm SHA256 | Select-Object Hash, Path | Format-Table -AutoSize | Out-String | Set-Content apps/browser/dist/SHA256SUMS.txt
+            Get-Content apps/browser/dist/SHA256SUMS.txt
+          }
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-windows-${{ github.ref_name || github.run_id }}
+          path: |
+            apps/browser/dist/*.exe
+            apps/browser/dist/*.msi
+            apps/browser/dist/*.zip
+            apps/browser/dist/*.blockmap
+            apps/browser/dist/*.yml
+            apps/browser/dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release (manual/scaffold)
+    needs: [package-windows]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Create draft GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            release-artifacts/**/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # macOS packaging/signing/notarization scaffold (requires macOS runner + Apple credentials).
+  # Enable when credentials and Apple Developer program access are available.
+  # package-macos:
+  #   runs-on: macos-latest
+  #   env:
+  #     CSC_LINK: ${{ secrets.MACOS_CSC_LINK }}
+  #     CSC_KEY_PASSWORD: ${{ secrets.MACOS_CSC_KEY_PASSWORD }}
+  #     APPLE_ID: ${{ secrets.APPLE_ID }}
+  #     APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+  #     APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: pnpm/action-setup@v4
+  #       with: { version: 10.15.0 }
+  #     - uses: actions/setup-node@v4
+  #       with: { node-version: 22, cache: pnpm }
+  #     - run: pnpm install --frozen-lockfile
+  #     - run: pnpm --filter @orbit/browser dist
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: orbit-macos-${{ github.ref_name }}
+  #         path: apps/browser/dist/**
