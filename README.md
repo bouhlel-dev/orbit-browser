@@ -7,7 +7,7 @@
 <p align="center">A browser where everything orbits around you.</p>
 
 <p align="center">
-  <a href="https://github.com/bouhlel-dev/orbit-browser/releases/latest">
+  <a href="https://github.com/bouhlel-dev/orbit-browser/releases/download/v0.1.1/Orbit-Setup-0.1.1-x64.exe">
     <img src="https://img.shields.io/badge/Download-Orbit%20for%20Windows-6750A4?style=for-the-badge&logo=github" alt="Download Orbit for Windows" />
   </a>
 </p>
