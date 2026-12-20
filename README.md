@@ -6,16 +6,26 @@
 
 <p align="center">A browser where everything orbits around you.</p>
 
+<p align="center">
+  <a href="https://github.com/bouhlel-dev/orbit-browser/releases/latest">
+    <img src="https://img.shields.io/badge/Download-Orbit%20for%20Windows-6750A4?style=for-the-badge&logo=github" alt="Download Orbit for Windows" />
+  </a>
+</p>
+
+<p align="center">
+  <sub>Windows x64 · unsigned NSIS installer · <a href="https://github.com/bouhlel-dev/orbit-browser/releases/latest">release notes and checksums</a></sub>
+</p>
+
 Orbit is a desktop browser built on Electron and Chromium. It replaces the
 classic chrome with **Orbits** - colour-coded workspaces that keep tabs,
 history and bookmarks in their own ring. The interface follows Material Design
 3 with a generated, orbit-themed palette, and ships in English, French and
 Japanese.
 
-> **Status: Milestone 6 - packaging/updates/docs polish (in progress).** Orbit
-> has packaging config (electron-builder), an opt-in update-feed scaffold, and
-> release documentation. Code signing, real update hosting, and store/release
-> publishing still require external credentials and infrastructure.
+> **Status: v0.1.1 - Windows + GitHub Releases (unsigned).** Orbit ships an
+> NSIS installer via GitHub Releases and uses `electron-updater` for packaged
+> update checks. Code signing is not configured yet, so Windows may show an
+> “unknown publisher” warning. macOS/Linux builds are still manual.
 
 ## Highlights
 
@@ -113,12 +123,13 @@ The wider monorepo (`apps/search-web`, `crates/*`, `services/*`, `eval/`,
 - **M3 Shield:** local ad/tracker blocking (bundled filter lists), per-site Shield controls/stats, and permission prompts with remembered per-origin decisions.
 - **M4 local search:** in-memory local index over history/bookmarks/open tabs; omnibox suggestions and `orbit://search` use local matches.
 - **M5 Orbit Search slice:** search service (`services/search`) with a local crawler/index pipeline (SQLite store, robots/politeness, freshness, enqueue API) + search web app (`apps/search-web`); browser can fetch web-index results via validated IPC with safe fallback.
-- **M6 packaging/docs (scaffold):** electron-builder config/scripts, opt-in update feed scaffold, release checklist.
+- **M6 packaging/releases:** electron-builder config/scripts, unsigned Windows NSIS installer, GitHub Releases publishing, `electron-updater`, release checklist.
 
 ## Known limits
 
 - Search crawler/index is a minimal local pipeline (polite single-process); not a distributed web-scale crawler yet.
-- No code signing/notarization, real update feed hosting, or published release artifacts configured.
+- No code signing/notarization yet; Windows installers are unsigned and may trigger SmartScreen warnings.
+- macOS/Linux release artifacts are not published automatically.
 - Native Rust N-API build needs a Windows `libnode` import library on this machine; JS fallback is active.
 - No extensions, sync, downloads UI, tab groups, profiles, or crash reporting.
 
@@ -151,7 +162,11 @@ pnpm --filter @orbit/browser pack      # unpacked build
 pnpm --filter @orbit/browser dist:win  # Windows NSIS installer (unsigned unless configured)
 ```
 
-Updates are opt-in: set `ORBIT_UPDATE_FEED_URL` to a real feed URL for packaged builds. Signing/publishing require platform credentials and are not configured in this repo.
+On Windows, releases are published on
+[GitHub Releases](https://github.com/bouhlel-dev/orbit-browser/releases/latest)
+and packaged builds check for updates with `electron-updater`. Set
+`ORBIT_AUTO_UPDATE=0` to disable update checks. Signing is not configured in this
+repo; set `WINDOWS_CSC_LINK` and `WINDOWS_CSC_KEY_PASSWORD` in CI to enable it.
 
 ## License
 
