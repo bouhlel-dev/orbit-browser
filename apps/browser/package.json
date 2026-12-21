@@ -13,7 +13,8 @@
     "pack": "electron-vite build && electron-builder --dir",
     "dist": "electron-vite build && electron-builder",
     "dist:win": "electron-vite build && electron-builder --win nsis --publish never",
-    "test": "vitest run src/main"
+    "test": "vitest run src/main",
+    "media": "node scripts/capture-media.mjs"
   },
   "dependencies": {
     "@orbit/adblock": "workspace:*",

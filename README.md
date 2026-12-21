@@ -27,6 +27,23 @@ Japanese.
 > update checks. Code signing is not configured yet, so Windows may show an
 > “unknown publisher” warning. macOS/Linux builds are still manual.
 
+## Preview
+
+<video src="https://github.com/bouhlel-dev/orbit-browser/raw/main/docs/media/demo.mp4" poster="https://github.com/bouhlel-dev/orbit-browser/raw/main/docs/media/01-home.png" controls width="100%"></video>
+
+[Watch the MP4 demo](docs/media/demo.mp4) · [Animated GIF preview](docs/media/demo.gif)
+
+Screenshots and the demo are generated from the real Electron shell with
+`pnpm --filter @orbit/browser media`.
+
+| Home                                  | Settings                                      | Jump palette                                  |
+| ------------------------------------- | --------------------------------------------- | --------------------------------------------- |
+| ![Orbit home](docs/media/01-home.png) | ![Orbit settings](docs/media/02-settings.png) | ![Orbit Jump palette](docs/media/03-jump.png) |
+
+| Local search                                    | Shield                                          | Eclipse theme                                  |
+| ----------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
+| ![Orbit local search](docs/media/04-search.png) | ![Orbit Shield panel](docs/media/05-shield.png) | ![Orbit Eclipse theme](docs/media/06-dark.png) |
+
 ## Highlights
 
 - **Chromium engine, Orbit chrome.** Each tab is a real `WebContentsView`;
@@ -110,6 +127,7 @@ packages/ipc-contract   Zod schemas + the typed preload bridge
 packages/ui-theme       M3 tokens, themes, fonts, logo and primitives
 scripts/generate-icons  dependency-free SVG/PNG asset generator
 docs/design.md          design, architecture and security notes
+docs/media/             screenshots + demo video
 BENCHMARKS.md           measured budgets
 ```
 
