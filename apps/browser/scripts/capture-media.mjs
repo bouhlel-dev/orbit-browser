@@ -27,7 +27,7 @@ try {
   await page.waitForSelector('.omnibox__input')
 
   await page.evaluate(async () => {
-    await window.orbit.settings.update({ language: 'en', theme: 'light' })
+    await window.orbit.settings.update({ language: 'en', theme: 'eclipse' })
     const bookmarks = [
       ['https://developer.mozilla.org/en-US/', 'MDN Web Docs'],
       ['https://www.rust-lang.org/', 'The Rust Programming Language'],
@@ -40,8 +40,10 @@ try {
 
   const shot = async (name) => {
     await page.waitForTimeout(650)
+    const theme = await page.evaluate(() => document.documentElement.dataset.theme)
+    if (theme !== 'eclipse') throw new Error(`${name} captured in ${theme} mode, expected eclipse`)
     await page.screenshot({ path: join(mediaDir, name), animations: 'disabled' })
-    console.log(`captured ${name}`)
+    console.log(`captured ${name} (${theme})`)
   }
 
   await page.evaluate(() => window.orbit.omnibox.open('orbit://home'))
@@ -70,12 +72,11 @@ try {
   await page.keyboard.press('Escape')
 
   await page.evaluate(async () => {
-    await window.orbit.settings.update({ theme: 'dark' })
     await window.orbit.orbits.activate('work')
     await window.orbit.omnibox.open('orbit://home')
   })
   await page.waitForSelector('.home__greeting')
-  await shot('06-dark.png')
+  await shot('06-orbits.png')
 } finally {
   await app.close()
 }
