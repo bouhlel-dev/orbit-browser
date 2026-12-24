@@ -36,13 +36,17 @@ Japanese.
 All screenshots and the demo are captured in **Eclipse** (true-black) mode
 from the real Electron shell with `pnpm --filter @orbit/browser media`.
 
-| Home (Eclipse)                        | Settings (Eclipse)                            | Jump palette (Eclipse)                        |
-| ------------------------------------- | --------------------------------------------- | --------------------------------------------- |
-| ![Orbit home](docs/media/01-home.png) | ![Orbit settings](docs/media/02-settings.png) | ![Orbit Jump palette](docs/media/03-jump.png) |
+![1. Home — Eclipse](docs/media/01-home.png)
 
-| Local search (Eclipse)                          | Shield (Eclipse)                                | Workspaces (Eclipse)                          |
-| ----------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| ![Orbit local search](docs/media/04-search.png) | ![Orbit Shield panel](docs/media/05-shield.png) | ![Orbit Workspaces](docs/media/06-orbits.png) |
+![2. Settings — Eclipse](docs/media/02-settings.png)
+
+![3. Jump palette — Eclipse](docs/media/03-jump.png)
+
+![4. Local search — Eclipse](docs/media/04-search.png)
+
+![5. Shield — Eclipse](docs/media/05-shield.png)
+
+![6. Workspaces — Eclipse](docs/media/06-orbits.png)
 
 ## Highlights
 
