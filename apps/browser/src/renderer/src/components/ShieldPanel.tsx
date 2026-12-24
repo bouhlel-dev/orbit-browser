@@ -77,6 +77,7 @@ export function ShieldButton({ tab }: { tab: TabInfo | null }) {
         aria-label={t('shield.title')}
         aria-expanded={open}
         title={t('shield.title')}
+        data-popover-trigger
         onClick={() => setOpen((value) => !value)}
       >
         <Icon name={status?.enabled === false ? 'gpp_maybe' : 'shield'} size={20} />
