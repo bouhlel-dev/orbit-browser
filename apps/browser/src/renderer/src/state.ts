@@ -17,6 +17,10 @@ interface OrbitState {
   focusNonce: number
   toast: ToastState | null
   jumpOpen: boolean
+  assistantOpen: boolean
+  assistantFocusNonce: number
+  voiceState: 'idle' | 'listening' | 'transcribing' | 'error'
+  voiceMessage: string | null
   overlayCount: number
   setSnapshot: (snapshot: BrowserSnapshot) => void
   focusOmnibox: () => void
@@ -24,6 +28,12 @@ interface OrbitState {
   dismissToast: (id: number) => void
   openJump: () => void
   closeJump: () => void
+  toggleAssistant: () => void
+  focusAssistant: () => void
+  setVoiceState: (
+    state: 'idle' | 'listening' | 'transcribing' | 'error',
+    message?: string | null,
+  ) => void
   /** Reserve the content area for a chrome overlay (menus, dropdowns). */
   holdOverlay: () => () => void
 }
@@ -35,6 +45,10 @@ export const useOrbit = create<OrbitState>((set, get) => ({
   focusNonce: 0,
   toast: null,
   jumpOpen: false,
+  assistantOpen: false,
+  assistantFocusNonce: 0,
+  voiceState: 'idle',
+  voiceMessage: null,
   overlayCount: 0,
   setSnapshot: (snapshot) => set({ snapshot }),
   focusOmnibox: () => set((state) => ({ focusNonce: state.focusNonce + 1 })),
@@ -48,6 +62,15 @@ export const useOrbit = create<OrbitState>((set, get) => ({
   dismissToast: (id) => set((state) => (state.toast?.id === id ? { toast: null } : {})),
   openJump: () => set({ jumpOpen: true }),
   closeJump: () => set({ jumpOpen: false }),
+  toggleAssistant: () =>
+    set((state) => ({
+      assistantOpen: !state.assistantOpen,
+      assistantFocusNonce: state.assistantOpen
+        ? state.assistantFocusNonce
+        : state.assistantFocusNonce + 1,
+    })),
+  focusAssistant: () => set((state) => ({ assistantFocusNonce: state.assistantFocusNonce + 1 })),
+  setVoiceState: (voiceState, voiceMessage = null) => set({ voiceState, voiceMessage }),
   holdOverlay: () => {
     set((state) => ({ overlayCount: state.overlayCount + 1 }))
     let released = false

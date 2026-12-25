@@ -5,7 +5,13 @@
  */
 import { z } from 'zod'
 import {
+  AI_PROVIDERS,
   COMMAND_NAMES,
+  VISI_CHARACTERS,
+  type AiEvent,
+  type AiKeyStatus,
+  type AiMessage,
+  type AiTranscription,
   type BookmarkEntry,
   type BrowserSnapshot,
   type CommandName,
@@ -113,8 +119,28 @@ export const invokeSchemas = {
       showBookmarksBar: z.boolean().optional(),
       glass: z.enum(['fog', 'liquid']).optional(),
       shieldEnabled: z.boolean().optional(),
+      aiMode: z.enum(['demo', 'byok']).optional(),
+      aiProvider: z.enum(AI_PROVIDERS).optional(),
+      aiModel: z.string().min(1).max(200).optional(),
+      aiEndpoint: z.string().max(2048).optional(),
+      aiCharacter: z.enum(VISI_CHARACTERS).optional(),
+      aiPageInteraction: z.boolean().optional(),
+      aiVoiceListening: z.boolean().optional(),
     })
     .strict(),
+
+  'ai:ask': z.object({ prompt: z.string().min(1).max(4000) }),
+  'ai:transcribe': z.object({
+    audioBase64: z.string().min(32).max(1_200_000),
+    language: z.enum(['en', 'fr', 'ja']).default('en'),
+  }),
+  'ai:cancel': z.undefined(),
+  'ai:reset': z.undefined(),
+  'ai:history': z.undefined(),
+  'ai:status': z.undefined(),
+  'ai:has-api-key': z.undefined(),
+  'ai:set-api-key': z.object({ apiKey: z.string().min(1).max(4096) }),
+  'ai:clear-api-key': z.undefined(),
 
   'shield:status': z.object({ origin: url.optional() }).optional(),
   'shield:set-site': z.object({ origin: url, enabled: z.boolean() }),
@@ -135,6 +161,7 @@ export const eventNames = {
   state: 'orbit:state',
   command: 'orbit:command',
   permissionRequest: 'orbit:permission-request',
+  aiEvent: 'orbit:ai-event',
 } as const
 
 /** Keyboard commands. Defined in shared so renderer and main agree. */
@@ -187,9 +214,22 @@ export interface InvokeResults {
   'shield:set-list': FilterListStatus[]
   'shield:resolve-permission': void
   'shield:permissions': SitePermissionRule[]
+  'ai:ask': void
+  'ai:transcribe': AiTranscription
+  'ai:cancel': void
+  'ai:reset': void
+  'ai:history': AiMessage[]
+  'ai:status': { busy: boolean; mode: Settings['aiMode'] }
+  'ai:has-api-key': AiKeyStatus
+  'ai:set-api-key': AiKeyStatus
+  'ai:clear-api-key': AiKeyStatus
 }
 
 export type {
+  AiEvent,
+  AiKeyStatus,
+  AiMessage,
+  AiTranscription,
   BookmarkEntry,
   BrowserSnapshot,
   FilterListStatus,
@@ -249,7 +289,10 @@ export interface OrbitBridge {
   }
   search: {
     local(query: string, limit?: number): Promise<Suggestion[]>
-    web(query: string, limit?: number): Promise<{ results: Suggestion[]; available: boolean; source?: string }>
+    web(
+      query: string,
+      limit?: number,
+    ): Promise<{ results: Suggestion[]; available: boolean; source?: string }>
     status(): Promise<SearchStatus>
   }
   history: {
@@ -284,4 +327,16 @@ export interface OrbitBridge {
     ): Promise<void>
   }
   onPermissionRequest(listener: (request: PermissionRequest) => void): () => void
+  ai: {
+    ask(prompt: string): Promise<void>
+    transcribe(audioBase64: string, language?: 'en' | 'fr' | 'ja'): Promise<AiTranscription>
+    cancel(): Promise<void>
+    reset(): Promise<void>
+    history(): Promise<AiMessage[]>
+    status(): Promise<{ busy: boolean; mode: Settings['aiMode'] }>
+    hasApiKey(): Promise<AiKeyStatus>
+    setApiKey(apiKey: string): Promise<AiKeyStatus>
+    clearApiKey(): Promise<AiKeyStatus>
+  }
+  onAiEvent(listener: (event: AiEvent) => void): () => void
 }

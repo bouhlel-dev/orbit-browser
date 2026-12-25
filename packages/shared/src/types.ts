@@ -48,6 +48,52 @@ export type LanguagePreference = 'system' | 'en' | 'fr' | 'ja'
 export type GlassMode = 'fog' | 'liquid'
 export type ShieldPermissionDecision = 'allow' | 'deny' | 'ask'
 
+/** Offline deterministic interpreter vs. an OpenAI-compatible provider. */
+export type AiMode = 'demo' | 'byok'
+export type AiProvider = 'gemini' | 'openai' | 'openrouter' | 'ollama' | 'custom'
+export const AI_PROVIDERS = ['gemini', 'openai', 'openrouter', 'ollama', 'custom'] as const
+
+/** The seven designed visi-react figures. */
+export const VISI_CHARACTERS = [
+  'lantern',
+  'visitor',
+  'keeper',
+  'sprout',
+  'sentinel',
+  'flame',
+  'warden',
+] as const
+export type VisiCharacter = (typeof VISI_CHARACTERS)[number]
+
+export interface AiProviderPreset {
+  endpoint: string
+  model: string
+}
+
+/** OpenAI-compatible Chat Completions endpoints. Gemini exposes one natively. */
+export const AI_PROVIDER_PRESETS: Record<AiProvider, AiProviderPreset> = {
+  gemini: {
+    endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+    model: 'gemini-2.5-flash',
+  },
+  openai: {
+    endpoint: 'https://api.openai.com/v1/',
+    model: 'gpt-4o-mini',
+  },
+  openrouter: {
+    endpoint: 'https://openrouter.ai/api/v1/',
+    model: 'google/gemini-2.5-flash',
+  },
+  ollama: {
+    endpoint: 'http://127.0.0.1:11434/v1/',
+    model: 'llama3.2',
+  },
+  custom: {
+    endpoint: '',
+    model: '',
+  },
+}
+
 export interface Settings {
   theme: ThemePreference
   language: LanguagePreference
@@ -57,6 +103,48 @@ export interface Settings {
   glass: GlassMode
   /** Master switch for the local ad/tracker engine. */
   shieldEnabled: boolean
+  /** Offline demo mode or bring-your-own-key model. */
+  aiMode: AiMode
+  aiProvider: AiProvider
+  aiModel: string
+  /** Empty uses the provider preset endpoint. */
+  aiEndpoint: string
+  aiCharacter: VisiCharacter
+  /** Allows the assistant to read page text and click/type/scroll. */
+  aiPageInteraction: boolean
+  /** Continuously listen for voice instructions and send them to the assistant. */
+  aiVoiceListening: boolean
+}
+
+/** A visible assistant turn. Never contains credentials. */
+export interface AiMessage {
+  id: string
+  role: 'user' | 'assistant' | 'tool' | 'error'
+  content: string
+  /** Short label of the browser action performed, shown as a chip. */
+  action?: string
+  timestamp: number
+}
+
+export type AiStatus = 'idle' | 'listening' | 'thinking' | 'acting' | 'replying' | 'error'
+export type AiActivity = 'idle' | 'listening' | 'thinking' | 'speaking' | 'working'
+
+export type AiEvent =
+  | { type: 'status'; status: AiStatus }
+  | { type: 'activity'; activity: AiActivity }
+  | { type: 'message'; message: AiMessage }
+  | { type: 'expression'; args: unknown }
+  | { type: 'done' }
+
+export interface AiKeyStatus {
+  available: boolean
+  encrypted: boolean
+}
+
+/** Result of transcribing one voice utterance. Never contains credentials. */
+export interface AiTranscription {
+  text: string
+  source: 'gemini' | 'openai' | 'windows'
 }
 
 /** Per-site Shield state. `enabled: false` disables filtering for the origin. */
@@ -107,7 +195,6 @@ export interface ShieldStatus {
   permissions: SitePermissionRule[]
 }
 
-
 export const DEFAULT_SEARCH_TEMPLATE = 'orbit://search?q=%s'
 
 export const defaultSettings: Settings = {
@@ -118,6 +205,21 @@ export const defaultSettings: Settings = {
   showBookmarksBar: false,
   glass: 'fog',
   shieldEnabled: true,
+  aiMode: 'demo',
+  aiProvider: 'gemini',
+  aiModel: AI_PROVIDER_PRESETS.gemini.model,
+  aiEndpoint: '',
+  aiCharacter: 'lantern',
+  aiPageInteraction: true,
+  aiVoiceListening: true,
+}
+
+/** Resolve the Chat Completions URL for a provider and optional custom endpoint. */
+export function resolveChatCompletionsUrl(endpoint: string): string {
+  const base = endpoint.trim().replace(/\/+$/, '')
+  if (!base) throw new Error('An API endpoint is required')
+  if (base.endsWith('/chat/completions')) return base
+  return `${base}/chat/completions`
 }
 
 export interface BrowserSnapshot {
@@ -131,7 +233,6 @@ export interface BrowserSnapshot {
   /** Lifetime blocked requests for the active Orbit, shown on the Shield badge. */
   shieldBlocked: number
 }
-
 
 export interface Suggestion {
   id: string

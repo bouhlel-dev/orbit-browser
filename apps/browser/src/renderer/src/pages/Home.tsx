@@ -4,6 +4,7 @@ import { Icon, OrbitMark } from '@orbit/ui-theme'
 import { useLanguage, useOrbit, useT } from '../state'
 import { SiteIcon } from '../components/SiteIcon'
 import { navigateActiveTo, openInternal } from '../navigation'
+import { AssistantPresence } from '../components/AssistantPresence'
 
 interface Tile {
   title: string
@@ -61,6 +62,9 @@ export function HomePage() {
   return (
     <div className="page home">
       <div className="home__center">
+        <div className="home__assistant">
+          <AssistantPresence />
+        </div>
         <header className="home__header">
           <span className="home__eyebrow">
             <OrbitMark size={16} />

@@ -14,6 +14,9 @@ import {
   resolveLanguage,
   type SuggestionSource,
 } from '@orbit/shared'
+import type { AiSecretStore } from './ai-secrets'
+import { transcribeAudio } from './ai-stt'
+import type { AssistantService } from './ai'
 import type { ShieldService } from './adblock'
 import { LocalSearchIndex } from './search-index'
 import type { OrbitDatabase, ProfileStore } from './storage'
@@ -25,10 +28,21 @@ export interface IpcContext {
   store: ProfileStore
   shield: ShieldService
   db: OrbitDatabase
+  ai: AssistantService
+  aiSecrets: AiSecretStore
   runCommand: (name: CommandName) => void
 }
 
-export function registerIpc({ window, manager, store, shield, db, runCommand }: IpcContext): () => void {
+export function registerIpc({
+  window,
+  manager,
+  store,
+  shield,
+  db,
+  ai,
+  aiSecrets,
+  runCommand,
+}: IpcContext): () => void {
   const handlers: InvokeChannel[] = []
   const searchIndex = new LocalSearchIndex(store, manager)
 
@@ -179,7 +193,13 @@ export function registerIpc({ window, manager, store, shield, db, runCommand }: 
       const response = await fetch(url, { signal: AbortSignal.timeout(1500) })
       if (!response.ok) return { results: [], available: false }
       const data = (await response.json()) as {
-        results?: Array<{ id?: string; url: string; title: string; snippet?: string; score?: number }>
+        results?: Array<{
+          id?: string
+          url: string
+          title: string
+          snippet?: string
+          score?: number
+        }>
         source?: string
       }
       const results = (data.results ?? []).map((item) => ({
@@ -203,7 +223,9 @@ export function registerIpc({ window, manager, store, shield, db, runCommand }: 
       endpoint,
     }
     try {
-      const res = await fetch(new URL('/api/health', endpoint), { signal: AbortSignal.timeout(800) })
+      const res = await fetch(new URL('/api/health', endpoint), {
+        signal: AbortSignal.timeout(800),
+      })
       if (res.ok) {
         const data = (await res.json()) as { docs?: number; queued?: number }
         web = { available: true, docs: data.docs, queued: data.queued, endpoint }
@@ -236,8 +258,7 @@ export function registerIpc({ window, manager, store, shield, db, runCommand }: 
     return settings
   })
 
-  const requestedOrigin = (raw?: string): string =>
-    raw ?? originOf(manager.activeTab()?.url ?? '')
+  const requestedOrigin = (raw?: string): string => raw ?? originOf(manager.activeTab()?.url ?? '')
 
   handle('shield:status', (args) => shield.status(requestedOrigin(args?.origin)))
   handle('shield:set-site', ({ origin, enabled }) => {
@@ -260,6 +281,23 @@ export function registerIpc({ window, manager, store, shield, db, runCommand }: 
     shield.resolvePermission(requestId, decision, remember ?? false)
     db.flush()
   })
+
+  handle('ai:ask', ({ prompt }) => ai.ask(prompt))
+  handle('ai:transcribe', ({ audioBase64, language }) =>
+    transcribeAudio({
+      audioBase64,
+      language,
+      settings: manager.settings,
+      apiKey: aiSecrets.get(),
+    }),
+  )
+  handle('ai:cancel', () => ai.cancel())
+  handle('ai:reset', () => ai.reset())
+  handle('ai:history', () => ai.history())
+  handle('ai:status', () => ({ busy: ai.isBusy, mode: manager.settings.aiMode }))
+  handle('ai:has-api-key', () => aiSecrets.status())
+  handle('ai:set-api-key', ({ apiKey }) => aiSecrets.set(apiKey))
+  handle('ai:clear-api-key', () => aiSecrets.clear())
 
   return () => {
     for (const channel of handlers) ipcMain.removeHandler(channel)

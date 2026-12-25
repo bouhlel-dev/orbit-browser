@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  AiEvent,
   BrowserSnapshot,
   CommandPayload,
   InvokeArgs,
@@ -12,6 +13,7 @@ import type {
 const STATE_EVENT = 'orbit:state'
 const COMMAND_EVENT = 'orbit:command'
 const PERMISSION_EVENT = 'orbit:permission-request'
+const AI_EVENT = 'orbit:ai-event'
 
 function invoke<C extends InvokeChannel>(
   channel: C,
@@ -95,8 +97,20 @@ const api: OrbitBridge = {
     resolvePermission: (requestId, decision, remember) =>
       invoke('shield:resolve-permission', { requestId, decision, remember }),
   },
-  onPermissionRequest: (listener) =>
-    subscribe<PermissionRequest>(PERMISSION_EVENT, listener),
+  onPermissionRequest: (listener) => subscribe<PermissionRequest>(PERMISSION_EVENT, listener),
+  ai: {
+    ask: (prompt) => invoke('ai:ask', { prompt }),
+    transcribe: (audioBase64, language = 'en') =>
+      invoke('ai:transcribe', { audioBase64, language }),
+    cancel: () => invoke('ai:cancel', undefined),
+    reset: () => invoke('ai:reset', undefined),
+    history: () => invoke('ai:history', undefined),
+    status: () => invoke('ai:status', undefined),
+    hasApiKey: () => invoke('ai:has-api-key', undefined),
+    setApiKey: (apiKey) => invoke('ai:set-api-key', { apiKey }),
+    clearApiKey: () => invoke('ai:clear-api-key', undefined),
+  },
+  onAiEvent: (listener) => subscribe<AiEvent>(AI_EVENT, listener),
 }
 
 contextBridge.exposeInMainWorld('orbit', api)

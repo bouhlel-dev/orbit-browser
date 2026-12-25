@@ -10,6 +10,8 @@ import { OrbitRail } from './components/OrbitRail'
 import { TabStrip } from './components/TabStrip'
 import { Toolbar } from './components/Toolbar'
 import { JumpPalette } from './components/JumpPalette'
+import { AssistantPanel } from './components/AssistantPanel'
+import { AssistantVoiceListener } from './components/AssistantVoiceListener'
 import { PermissionPrompt } from './components/ShieldPanel'
 import { HomePage } from './pages/Home'
 import { HistoryPage } from './pages/History'
@@ -29,6 +31,8 @@ export function App() {
   const jumpOpen = useOrbit((state) => state.jumpOpen)
   const focusOmnibox = useOrbit((state) => state.focusOmnibox)
   const openJump = useOrbit((state) => state.openJump)
+  const assistantOpen = useOrbit((state) => state.assistantOpen)
+  const toggleAssistant = useOrbit((state) => state.toggleAssistant)
 
   useApplyAppearance()
   useChromeShortcuts()
@@ -52,13 +56,14 @@ export function App() {
     const offCommand = window.orbit.onCommand(({ name }) => {
       if (name === 'focus-omnibox') focusOmnibox()
       else if (name === 'jump') openJump()
+      else if (name === 'toggle-assistant') toggleAssistant()
     })
     return () => {
       alive = false
       offState()
       offCommand()
     }
-  }, [setSnapshot, focusOmnibox, openJump])
+  }, [setSnapshot, focusOmnibox, openJump, toggleAssistant])
 
   // --- Accent variables ---------------------------------------------------
   useEffect(() => {
@@ -183,6 +188,7 @@ export function App() {
                 </div>
               )}
             </main>
+            {assistantOpen ? <AssistantPanel /> : null}
           </div>
         </div>
       </div>
@@ -201,6 +207,7 @@ export function App() {
 
       <PermissionPrompt />
       <JumpPalette />
+      <AssistantVoiceListener />
 
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}

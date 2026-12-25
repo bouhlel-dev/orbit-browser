@@ -3,8 +3,11 @@ import { release } from 'node:os'
 import { join } from 'node:path'
 import { app, BrowserWindow, Menu, nativeTheme, type MenuItemConstructorOptions } from 'electron'
 import { eventNames } from '@orbit/ipc-contract'
-import { internalUrl, SEED_COLOR, type CommandName } from '@orbit/shared'
+import { internalUrl, SEED_COLOR, type AiEvent, type CommandName } from '@orbit/shared'
 import { schemeFor } from '@orbit/ui-theme/tokens'
+import { AssistantService } from './ai'
+import { AiSecretStore } from './ai-secrets'
+import { BrowserToolExecutor } from './ai-tools'
 import { ShieldService } from './adblock'
 import { registerIpc } from './ipc'
 import { OrbitDatabase, type ProfileStore } from './storage'
@@ -55,6 +58,7 @@ let manager: TabManager | null = null
 let db: OrbitDatabase | null = null
 let store: ProfileStore | null = null
 let shield: ShieldService | null = null
+let ai: AssistantService | null = null
 let disposeIpc: (() => void) | null = null
 
 function trace(message: string): void {
@@ -77,12 +81,18 @@ function sendState(): void {
   mainWindow.webContents.send(eventNames.state, manager.snapshot())
 }
 
+function sendAiEvent(event: AiEvent): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.webContents.send(eventNames.aiEvent, event)
+}
+
 function handleCommand(name: CommandName): void {
   if (!manager) return
   const active = manager.activeTab()
   // Chrome commands need the UI renderer to own keyboard focus; when a web
   // view was focused, its native layer would otherwise keep the caret.
-  const needsChromeFocus = name === 'focus-omnibox' || name === 'jump'
+  const needsChromeFocus =
+    name === 'focus-omnibox' || name === 'jump' || name === 'toggle-assistant'
   if (needsChromeFocus && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.focus()
   }
@@ -138,6 +148,8 @@ function handleCommand(name: CommandName): void {
     case 'open-home':
       manager.createTab({ url: internalUrl('home'), activate: true })
       return
+    case 'toggle-assistant':
+      break
     default: {
       if (name.startsWith('orbit-')) {
         const index = Number(name.slice('orbit-'.length)) - 1
@@ -243,12 +255,27 @@ async function createShellWindow(): Promise<void> {
   })
   shield.bindTabResolver((webContentsId) => manager?.tabForWebContentsId(webContentsId))
 
+  const tabs = manager
+  const aiSecrets = new AiSecretStore(join(app.getPath('userData'), 'orbit-ai-key'))
+  ai = new AssistantService({
+    manager: tabs,
+    executor: new BrowserToolExecutor({
+      manager: tabs,
+      store,
+      snapshot: () => tabs.snapshot(),
+    }),
+    secrets: aiSecrets,
+    emit: sendAiEvent,
+  })
+
   disposeIpc = registerIpc({
     window,
     manager,
     store,
     shield,
     db: db!,
+    ai,
+    aiSecrets,
     runCommand: handleCommand,
   })
 
@@ -262,6 +289,8 @@ async function createShellWindow(): Promise<void> {
     disposeIpc = null
     manager?.dispose()
     manager = null
+    ai?.reset()
+    ai = null
     shield?.dispose()
     shield = null
     mainWindow = null

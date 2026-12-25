@@ -18,6 +18,7 @@ export const COMMAND_NAMES = [
   'open-history',
   'open-bookmarks',
   'open-settings',
+  'toggle-assistant',
   'next-tab',
   'previous-tab',
   'zoom-in',
@@ -51,6 +52,7 @@ export function shortcutFor(input: ShortcutInput): CommandName | null {
   const key = input.key.toLowerCase()
 
   if (mod && input.shift) {
+    if (key === 'a') return 'toggle-assistant'
     if (key === 'i' || key === 'j') return 'toggle-devtools'
     if (key === 'r') return 'hard-reload'
     if (key === 'o') return 'open-bookmarks'
