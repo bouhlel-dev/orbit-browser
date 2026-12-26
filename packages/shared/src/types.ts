@@ -13,6 +13,7 @@ export interface TabInfo {
   canGoBack: boolean
   canGoForward: boolean
   pinned: boolean
+  incognito?: boolean
   crashed?: boolean
   /** Human-readable load failure, shown on the tab + page chrome. */
   error?: string

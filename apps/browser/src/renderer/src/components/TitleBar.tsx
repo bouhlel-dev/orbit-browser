@@ -23,7 +23,15 @@ export function TitleBar() {
         ) : null}
       </div>
       <div className="titlebar__title" aria-live="polite">
-        {activeTab?.title ?? ''}
+        {activeTab?.incognito ? (
+          <span className="titlebar__incognito" title={t('tabs.incognitoHint')}>
+            <span className="msym" aria-hidden="true">
+              visibility_off
+            </span>
+            {t('tabs.incognito')}
+          </span>
+        ) : null}
+        <span className="titlebar__title-text">{activeTab?.title ?? ''}</span>
       </div>
       {!isMac ? (
         <div className="window-controls">

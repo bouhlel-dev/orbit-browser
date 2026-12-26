@@ -55,6 +55,7 @@ export const invokeSchemas = {
       orbitId: z.string().max(64).optional(),
       activate: z.boolean().optional(),
       background: z.boolean().optional(),
+      incognito: z.boolean().optional(),
     })
     .optional(),
   'tabs:close': z.object({ tabId: z.string().max(64) }),
@@ -267,6 +268,7 @@ export interface OrbitBridge {
       orbitId?: string
       activate?: boolean
       background?: boolean
+      incognito?: boolean
     }): Promise<TabInfo | null>
     close(tabId: string): Promise<void>
     activate(tabId: string): Promise<void>

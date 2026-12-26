@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AiActivity, AiEvent, AiStatus } from '@orbit/shared'
 import { createVisi, expressTool, Visi, type VisiStore } from 'visi-react'
 import { Icon, OrbitMark } from '@orbit/ui-theme'
@@ -34,8 +34,8 @@ function applyStatus(visi: VisiStore<string>, status: AiStatus): void {
 export function AssistantPresence() {
   const t = useT()
   const settings = useOrbit((state) => state.snapshot?.settings)
-  const toggleAssistant = useOrbit((state) => state.toggleAssistant)
-  const assistantOpen = useOrbit((state) => state.assistantOpen)
+  const setAssistantOpen = useOrbit((state) => state.setAssistantOpen)
+  const bumpAssistantChat = useOrbit((state) => state.bumpAssistantChat)
   const voiceState = useOrbit((state) => state.voiceState)
   const voiceMessage = useOrbit((state) => state.voiceMessage)
   const [visi] = useState(() => createVisi<string>({ figure: 'lantern', restingMood: 'calm' }))
@@ -48,6 +48,46 @@ export function AssistantPresence() {
       return false
     }
   })
+  const clickCountRef = useRef(0)
+  const clickTimerRef = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (clickTimerRef.current) window.clearTimeout(clickTimerRef.current)
+    },
+    [],
+  )
+
+  const handleCharacterClick = () => {
+    clickCountRef.current += 1
+    if (clickTimerRef.current) window.clearTimeout(clickTimerRef.current)
+    clickTimerRef.current = window.setTimeout(() => {
+      clickCountRef.current = 0
+    }, 2400)
+
+    const n = clickCountRef.current
+    // Normal -> having fun -> sad -> angry as repeated clicks pile up.
+    if (n >= 12) {
+      visi.feel('angry', { hold: 1.6, over: 0.2 })
+      visi.speak()
+      visi.accent('shake', { size: 1.5, speed: 1.4 })
+    } else if (n >= 8) {
+      visi.feel('deflated', { hold: 1.2, over: 0.25 })
+      visi.idle()
+    } else if (n >= 4) {
+      visi.feel('delighted', { hold: 1, over: 0.25 })
+      visi.speak()
+    } else {
+      visi.feel('calm', { hold: 0.5 })
+      visi.idle()
+    }
+  }
+
+  const newChat = () => {
+    void window.orbit.ai.reset().catch(() => undefined)
+    bumpAssistantChat()
+    setAssistantOpen(true)
+  }
 
   useEffect(() => {
     if (settings?.aiCharacter) visi.character({ figure: settings.aiCharacter })
@@ -93,11 +133,10 @@ export function AssistantPresence() {
     <div className="assistant-presence" data-testid="assistant-presence">
       <button
         type="button"
-        className={`assistant-presence__character ${assistantOpen ? 'is-open' : ''}`}
-        onClick={toggleAssistant}
-        aria-label={assistantOpen ? t('ai.close') : t('ai.open')}
-        aria-pressed={assistantOpen}
-        title={assistantOpen ? t('ai.close') : t('ai.open')}
+        className="assistant-presence__character"
+        onClick={handleCharacterClick}
+        aria-label={t('ai.poke')}
+        title={t('ai.poke')}
       >
         <span className="assistant-presence__glow" aria-hidden="true" />
         <span className="assistant-presence__avatar" aria-hidden={hasWebgl ? undefined : true}>
@@ -119,15 +158,27 @@ export function AssistantPresence() {
           {shownLabel}
         </span>
       </div>
-      <button
-        type="button"
-        className={`assistant-presence__mic ${voiceOn ? 'is-on' : ''}`}
-        aria-label={voiceOn ? t('ai.voiceOn') : t('ai.voiceOff')}
-        title={voiceOn ? t('ai.voiceOn') : t('ai.voiceOff')}
-        onClick={() => void window.orbit.settings.update({ aiVoiceListening: !voiceOn })}
-      >
-        <Icon name={voiceOn ? 'mic' : 'mic_off'} size={16} />
-      </button>
+      <div className="assistant-presence__actions">
+        <button
+          type="button"
+          className="assistant-presence__action"
+          aria-label={t('ai.newChat')}
+          title={t('ai.newChat')}
+          data-testid="assistant-new-chat"
+          onClick={newChat}
+        >
+          <Icon name="add" size={16} />
+        </button>
+        <button
+          type="button"
+          className={`assistant-presence__mic ${voiceOn ? 'is-on' : ''}`}
+          aria-label={voiceOn ? t('ai.voiceOn') : t('ai.voiceOff')}
+          title={voiceOn ? t('ai.voiceOn') : t('ai.voiceOff')}
+          onClick={() => void window.orbit.settings.update({ aiVoiceListening: !voiceOn })}
+        >
+          <Icon name={voiceOn ? 'mic' : 'mic_off'} size={16} />
+        </button>
+      </div>
     </div>
   )
 }

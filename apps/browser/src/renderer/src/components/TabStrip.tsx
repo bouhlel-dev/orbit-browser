@@ -20,6 +20,9 @@ export function TabStrip({ orientation }: { orientation: 'vertical' | 'horizonta
   const newTab = () => {
     void window.orbit.tabs.create({ activate: true })
   }
+  const newIncognitoTab = () => {
+    void window.orbit.tabs.create({ activate: true, incognito: true })
+  }
 
   const openMenu = (event: MouseEvent, tabId: string) => {
     event.preventDefault()
@@ -72,15 +75,26 @@ export function TabStrip({ orientation }: { orientation: 'vertical' | 'horizonta
             {orbit?.name ?? t('tabs.label')}
             <span className="tabstrip__count">{tabs.length}</span>
           </span>
-          <button
-            type="button"
-            className="m3-icon-button tabstrip__add"
-            aria-label={t('tabs.new')}
-            title={t('tabs.new')}
-            onClick={newTab}
-          >
-            <span className="msym">add</span>
-          </button>
+          <div className="tabstrip__header-actions">
+            <button
+              type="button"
+              className="m3-icon-button tabstrip__add"
+              aria-label={t('tabs.newIncognito')}
+              title={t('tabs.newIncognito')}
+              onClick={newIncognitoTab}
+            >
+              <span className="msym">visibility_off</span>
+            </button>
+            <button
+              type="button"
+              className="m3-icon-button tabstrip__add"
+              aria-label={t('tabs.new')}
+              title={t('tabs.new')}
+              onClick={newTab}
+            >
+              <span className="msym">add</span>
+            </button>
+          </div>
         </header>
       ) : null}
 
@@ -93,7 +107,7 @@ export function TabStrip({ orientation }: { orientation: 'vertical' | 'horizonta
               role="tab"
               aria-selected={active}
               tabIndex={active ? 0 : -1}
-              className={`tab ${active ? 'is-active' : ''} ${tab.pinned ? 'is-pinned' : ''}`}
+              className={`tab ${active ? 'is-active' : ''} ${tab.pinned ? 'is-pinned' : ''} ${tab.incognito ? 'is-incognito' : ''}`}
               title={displayTitle(tab, t)}
               onClick={() => void window.orbit.tabs.activate(tab.id)}
               onContextMenu={(event) => openMenu(event, tab.id)}
@@ -121,9 +135,7 @@ export function TabStrip({ orientation }: { orientation: 'vertical' | 'horizonta
                 let index = tabs.indexOf(tab)
                 if (event.key === 'Home') index = 0
                 else if (event.key === 'End') index = tabs.length - 1
-                else
-                  index =
-                    (index + (event.key === forward ? 1 : -1) + tabs.length) % tabs.length
+                else index = (index + (event.key === forward ? 1 : -1) + tabs.length) % tabs.length
                 const next = tabs[index]
                 if (!next) return
                 const list = event.currentTarget.parentElement
@@ -137,6 +149,11 @@ export function TabStrip({ orientation }: { orientation: 'vertical' | 'horizonta
               {tab.pinned ? <span className="msym tab__pin">keep</span> : null}
               <SiteIcon url={tab.url} faviconUrl={tab.faviconUrl} size={16} loading={tab.loading} />
               <span className="tab__title">{displayTitle(tab, t)}</span>
+              {tab.incognito ? (
+                <span className="msym tab__state tab__state--incognito" title={t('tabs.incognito')}>
+                  visibility_off
+                </span>
+              ) : null}
               {tab.crashed ? <span className="msym tab__state">error</span> : null}
               <button
                 type="button"
@@ -154,15 +171,26 @@ export function TabStrip({ orientation }: { orientation: 'vertical' | 'horizonta
           )
         })}
         {orientation === 'horizontal' ? (
-          <button
-            type="button"
-            className="m3-icon-button tabstrip__add tabstrip__add--horizontal"
-            aria-label={t('tabs.new')}
-            title={t('tabs.new')}
-            onClick={newTab}
-          >
-            <span className="msym">add</span>
-          </button>
+          <>
+            <button
+              type="button"
+              className="m3-icon-button tabstrip__add tabstrip__add--horizontal"
+              aria-label={t('tabs.newIncognito')}
+              title={t('tabs.newIncognito')}
+              onClick={newIncognitoTab}
+            >
+              <span className="msym">visibility_off</span>
+            </button>
+            <button
+              type="button"
+              className="m3-icon-button tabstrip__add tabstrip__add--horizontal"
+              aria-label={t('tabs.new')}
+              title={t('tabs.new')}
+              onClick={newTab}
+            >
+              <span className="msym">add</span>
+            </button>
+          </>
         ) : null}
       </div>
 

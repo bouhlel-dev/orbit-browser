@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatRelativeTime, hostOf, prettyUrl, type HistoryEntry } from '@orbit/shared'
-import { Icon, OrbitMark } from '@orbit/ui-theme'
+import { Icon } from '@orbit/ui-theme'
 import { useLanguage, useOrbit, useT } from '../state'
 import { SiteIcon } from '../components/SiteIcon'
 import { navigateActiveTo, openInternal } from '../navigation'
@@ -65,14 +65,6 @@ export function HomePage() {
         <div className="home__assistant">
           <AssistantPresence />
         </div>
-        <header className="home__header">
-          <span className="home__eyebrow">
-            <OrbitMark size={16} />
-            {t('nav.home')}
-          </span>
-          <h1 className="home__greeting">{t('home.greeting')}</h1>
-          <p className="home__subtitle">{t('home.subtitle')}</p>
-        </header>
 
         <form
           className="home__search"

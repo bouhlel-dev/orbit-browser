@@ -101,6 +101,10 @@ function handleCommand(name: CommandName): void {
       manager.createTab({ activate: true })
       mainWindow?.webContents.send(eventNames.command, { name: 'focus-omnibox' })
       return
+    case 'new-incognito-tab':
+      manager.createTab({ activate: true, incognito: true })
+      mainWindow?.webContents.send(eventNames.command, { name: 'focus-omnibox' })
+      return
     case 'close-tab':
       if (manager.activeTabId) manager.closeTab(manager.activeTabId)
       break

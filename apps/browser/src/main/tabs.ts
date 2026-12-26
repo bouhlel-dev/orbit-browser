@@ -27,6 +27,7 @@ export interface CreateTabOptions {
   url?: string
   orbitId?: string
   activate?: boolean
+  incognito?: boolean
 }
 
 export interface TabManagerDeps {
@@ -152,6 +153,7 @@ export class TabManager {
       canGoBack: false,
       canGoForward: false,
       pinned: false,
+      incognito: options.incognito || undefined,
     }
 
     this.tabs.set(tab.id, tab)
@@ -180,6 +182,7 @@ export class TabManager {
     if (this.activeByOrbit.get(tab.orbitId) === tabId) {
       this.activeByOrbit.set(tab.orbitId, null)
     }
+    if (tab.incognito) void this.clearIncognitoSessionIfUnused()
 
     if (this.activeTabId === tabId) {
       const remaining = this.tabsForOrbit(tab.orbitId)
@@ -292,11 +295,12 @@ export class TabManager {
 
   openFromOmnibox(input: string, newTab = false): void {
     const resolved = normalizeInput(input, this.settings.searchTemplate)
+    const active = this.activeTab()
     if (newTab || !this.activeTabId) {
-      this.createTab({ url: resolved.url, activate: true })
+      this.createTab({ url: resolved.url, activate: true, incognito: active?.incognito })
       return
     }
-    const tab = this.activeTab()
+    const tab = active
     if (!tab) return
     this.applyNavigation(tab, resolved.url)
   }
@@ -448,7 +452,7 @@ export class TabManager {
     const existing = this.views.get(tab.id)
     if (existing) return existing
 
-    const partition = `persist:orbit-${tab.orbitId}`
+    const partition = tab.incognito ? 'orbit-incognito' : `persist:orbit-${tab.orbitId}`
     this.configureSession(partition)
 
     const view = new WebContentsView({
@@ -483,7 +487,12 @@ export class TabManager {
 
     wc.setWindowOpenHandler(({ url }) => {
       if (url.startsWith('http://') || url.startsWith('https://')) {
-        this.createTab({ url, orbitId: tab.orbitId, activate: true })
+        this.createTab({
+          url,
+          orbitId: tab.orbitId,
+          activate: true,
+          incognito: tab.incognito,
+        })
       }
       return { action: 'deny' }
     })
@@ -571,6 +580,7 @@ export class TabManager {
     if (!url.startsWith('http://') && !url.startsWith('https://')) return
     tab.canGoBack = wc.navigationHistory.canGoBack()
     tab.canGoForward = wc.navigationHistory.canGoForward()
+    if (tab.incognito) return
     const last = this.historyGuard.get(url) ?? 0
     const now = Date.now()
     if (now - last < 1500) return
@@ -649,7 +659,24 @@ export class TabManager {
       clearTimeout(this.saveTimer)
       this.saveTimer = null
     }
-    this.deps.store.saveSession(this.orderedTabs(), this.activeByOrbit)
+    const tabs = this.orderedTabs().filter((tab) => !tab.incognito)
+    const activeByOrbit = new Map<string, string | null>()
+    for (const [orbitId, activeTabId] of this.activeByOrbit) {
+      const active = activeTabId ? this.tabs.get(activeTabId) : null
+      activeByOrbit.set(orbitId, active && !active.incognito ? activeTabId : null)
+    }
+    this.deps.store.saveSession(tabs, activeByOrbit)
+  }
+
+  private async clearIncognitoSessionIfUnused(): Promise<void> {
+    const hasIncognito = [...this.tabs.values()].some((tab) => tab.incognito)
+    if (hasIncognito) return
+    const ses = session.fromPartition('orbit-incognito')
+    await Promise.allSettled([
+      ses.clearStorageData(),
+      ses.clearCache(),
+      ses.clearHostResolverCache(),
+    ])
   }
 
   dispose(): void {

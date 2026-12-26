@@ -7,6 +7,7 @@ export function AssistantPanel() {
   const t = useT()
   const settings = useOrbit((state) => state.snapshot?.settings)
   const focusNonce = useOrbit((state) => state.assistantFocusNonce)
+  const chatNonce = useOrbit((state) => state.assistantChatNonce)
   const toggleAssistant = useOrbit((state) => state.toggleAssistant)
   const [messages, setMessages] = useState<AiMessage[]>([])
   const [status, setStatus] = useState<AiStatus>('idle')
@@ -60,6 +61,14 @@ export function AssistantPanel() {
     if (!focusNonce) return
     inputRef.current?.focus()
   }, [focusNonce])
+
+  useEffect(() => {
+    if (!chatNonce) return
+    setMessages([])
+    setStatus('idle')
+    setBusy(false)
+    setDraft('')
+  }, [chatNonce])
 
   useEffect(() => {
     const node = logRef.current

@@ -19,6 +19,7 @@ interface OrbitState {
   jumpOpen: boolean
   assistantOpen: boolean
   assistantFocusNonce: number
+  assistantChatNonce: number
   voiceState: 'idle' | 'listening' | 'transcribing' | 'error'
   voiceMessage: string | null
   overlayCount: number
@@ -29,7 +30,9 @@ interface OrbitState {
   openJump: () => void
   closeJump: () => void
   toggleAssistant: () => void
+  setAssistantOpen: (open: boolean) => void
   focusAssistant: () => void
+  bumpAssistantChat: () => void
   setVoiceState: (
     state: 'idle' | 'listening' | 'transcribing' | 'error',
     message?: string | null,
@@ -47,6 +50,7 @@ export const useOrbit = create<OrbitState>((set, get) => ({
   jumpOpen: false,
   assistantOpen: false,
   assistantFocusNonce: 0,
+  assistantChatNonce: 0,
   voiceState: 'idle',
   voiceMessage: null,
   overlayCount: 0,
@@ -69,7 +73,13 @@ export const useOrbit = create<OrbitState>((set, get) => ({
         ? state.assistantFocusNonce
         : state.assistantFocusNonce + 1,
     })),
+  setAssistantOpen: (open) =>
+    set((state) => ({
+      assistantOpen: open,
+      assistantFocusNonce: open ? state.assistantFocusNonce + 1 : state.assistantFocusNonce,
+    })),
   focusAssistant: () => set((state) => ({ assistantFocusNonce: state.assistantFocusNonce + 1 })),
+  bumpAssistantChat: () => set((state) => ({ assistantChatNonce: state.assistantChatNonce + 1 })),
   setVoiceState: (voiceState, voiceMessage = null) => set({ voiceState, voiceMessage }),
   holdOverlay: () => {
     set((state) => ({ overlayCount: state.overlayCount + 1 }))

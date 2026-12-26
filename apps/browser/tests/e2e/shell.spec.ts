@@ -41,7 +41,7 @@ test('renders the Orbit shell with a first tab', async () => {
   await expect(page.locator('.titlebar__wordmark')).toHaveText('orbit')
   await expect(page.locator('.rail-orbit.is-active')).toHaveCount(1)
   await expect(page.locator('.tab.is-active')).toHaveCount(1)
-  await expect(page.locator('.home__greeting')).toBeVisible()
+  await expect(page.getByTestId('assistant-presence')).toBeVisible()
 })
 
 test('Jump palette opens with Ctrl+Space and closes with Escape', async () => {
@@ -190,11 +190,27 @@ test('opens the assistant panel and exposes AI settings with mode toggle and cha
       aiPageInteraction: true,
     }),
   )
+  await page.evaluate(() => window.orbit.omnibox.open('orbit://home'))
+  await page.locator('.assistant-presence__character').click()
+  await expect(page.getByTestId('assistant-panel')).toHaveCount(0)
+
   await page.evaluate(() => window.orbit.commands.run('toggle-assistant'))
   const panel = page.getByTestId('assistant-panel')
   await expect(panel).toBeVisible()
-  await expect(panel.locator('.assistant__title')).toHaveText('Orbit Assistant')
+  await expect(panel.locator('.assistant__title')).toHaveText('Orbito')
   await expect(panel.locator('.assistant__avatar')).toBeVisible()
+
+  await page.evaluate(() => window.orbit.omnibox.open('orbit://home'))
+  await expect(page.getByTestId('assistant-new-chat')).toBeVisible()
+  await page.evaluate(() => window.orbit.ai.ask('hello'))
+  await expect
+    .poll(() => page.evaluate(() => window.orbit.ai.history().then((m) => m.length)))
+    .toBeGreaterThan(0)
+  await page.getByTestId('assistant-new-chat').click()
+  await expect
+    .poll(() => page.evaluate(() => window.orbit.ai.history().then((m) => m.length)))
+    .toBe(0)
+  await expect(panel).toBeVisible()
 
   await page.evaluate(() => window.orbit.tabs.create({ url: 'orbit://settings', activate: true }))
   const aiSettings = page.getByTestId('ai-settings')
@@ -303,6 +319,46 @@ test('runs offline demo browser tools and never exposes the API key in state', a
   }
 })
 
+test('creates an incognito tab that is isolated from history', async () => {
+  await page.evaluate(() => window.orbit.commands.run('new-incognito-tab'))
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.orbit.getState().then((s) => {
+          const active = s.tabs.find((tab) => tab.id === s.activeTabId)
+          return {
+            incognito: Boolean(active?.incognito),
+            count: s.tabs.filter((tab) => tab.incognito).length,
+          }
+        }),
+      ),
+    )
+    .toEqual({ incognito: true, count: 1 })
+
+  await expect(page.locator('.titlebar__incognito')).toBeVisible()
+
+  await page.evaluate(() => window.orbit.omnibox.open('orbit://home'))
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.orbit.history
+          .search('', 20, 0)
+          .then((r) => r.items.some((i) => i.url.startsWith('orbit://home'))),
+      ),
+    )
+    .toBe(false)
+
+  const ids = await page.evaluate(() =>
+    window.orbit.getState().then((s) => s.tabs.filter((t) => t.incognito).map((t) => t.id)),
+  )
+  for (const id of ids) await page.evaluate((tabId) => window.orbit.tabs.close(tabId), id)
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.orbit.getState().then((s) => s.tabs.some((t) => t.incognito))),
+    )
+    .toBe(false)
+})
+
 test('transcribes voice in the main process and keeps the voice control visible', async () => {
   const audioBase64 = await page.evaluate(() => {
     const samples = 16_000
@@ -350,6 +406,6 @@ test('transcribes voice in the main process and keeps the voice control visible'
 
 test('captures a shell screenshot', async () => {
   await page.evaluate(() => window.orbit.omnibox.open('orbit://home'))
-  await expect(page.locator('.home__greeting')).toBeVisible()
+  await expect(page.getByTestId('assistant-presence')).toBeVisible()
   await page.screenshot({ path: join(appRoot, 'test-results', 'shell-home.png') })
 })

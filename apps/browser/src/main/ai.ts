@@ -213,7 +213,7 @@ export class AssistantService {
       {
         role: 'system',
         content: [
-          'You are Orbit Assistant, a calm and concise helper with full control of the Orbit browser.',
+          'You are Orbito, a calm and concise helper with full control of the Orbit browser.',
           'Use the browser tools to fulfill requests: navigate, manage tabs and Orbits, bookmarks, history and search.',
           settings.aiPageInteraction
             ? 'Page interaction is enabled: you may read_page and use page_action (fixed click, type, scroll operations). Never invent page content; call read_page first.'

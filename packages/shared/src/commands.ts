@@ -7,6 +7,7 @@
  */
 export const COMMAND_NAMES = [
   'new-tab',
+  'new-incognito-tab',
   'close-tab',
   'reload',
   'hard-reload',
@@ -54,6 +55,7 @@ export function shortcutFor(input: ShortcutInput): CommandName | null {
   if (mod && input.shift) {
     if (key === 'a') return 'toggle-assistant'
     if (key === 'i' || key === 'j') return 'toggle-devtools'
+    if (key === 'n') return 'new-incognito-tab'
     if (key === 'r') return 'hard-reload'
     if (key === 'o') return 'open-bookmarks'
     if (key === 'tab') return 'previous-tab'
