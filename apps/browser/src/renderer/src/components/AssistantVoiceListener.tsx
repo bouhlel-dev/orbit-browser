@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { useOrbit, useT } from '../state'
+import { useLanguage, useOrbit, useT } from '../state'
 
 const TARGET_RATE = 16_000
-const TICK_MS = 30
-const SILENCE_END_MS = 480
-const MIN_SPEECH_MS = 220
-const MAX_SEGMENT_MS = 12_000
+const TICK_MS = 20
+/** ~85 ms at 48 kHz: longer than TICK_MS so successive analyser reads overlap with no gaps. */
+const ANALYSER_FFT = 4096
+const MIN_SPEECH_MS = 250
+const PREROLL_MS = 160
 
 function encodeWav(samples: Float32Array, sourceRate: number): string {
   const length = Math.max(1, Math.round((samples.length * TARGET_RATE) / sourceRate))
@@ -29,13 +30,17 @@ function encodeWav(samples: Float32Array, sourceRate: number): string {
   ascii(36, 'data')
   view.setUint32(40, dataBytes, true)
 
+  // Box-average decimation: a light low-pass before downsampling avoids aliasing.
   const ratio = sourceRate / TARGET_RATE
   for (let i = 0; i < length; i++) {
-    const pos = i * ratio
-    const left = Math.floor(pos)
-    const right = Math.min(left + 1, samples.length - 1)
-    const weight = pos - left
-    const value = (samples[left] ?? 0) * (1 - weight) + (samples[right] ?? 0) * weight
+    const start = i * ratio
+    const end = (i + 1) * ratio
+    let sum = 0
+    for (let j = Math.floor(start); j < Math.ceil(end); j++) {
+      const weight = Math.min(end, j + 1) - Math.max(start, j)
+      sum += (samples[j] ?? 0) * weight
+    }
+    const value = sum / ratio
     const clamped = Math.max(-1, Math.min(1, value))
     view.setInt16(44 + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true)
   }
@@ -47,23 +52,35 @@ function encodeWav(samples: Float32Array, sourceRate: number): string {
   return btoa(binary)
 }
 
-function languageOf(preference: string | undefined): 'en' | 'fr' | 'ja' {
-  return preference === 'fr' ? 'fr' : preference === 'ja' ? 'ja' : 'en'
+function joinChunks(chunks: Float32Array[], totalSamples: number): Float32Array {
+  const joined = new Float32Array(totalSamples)
+  let offset = 0
+  for (const chunk of chunks) {
+    joined.set(chunk, offset)
+    offset += chunk.length
+  }
+  return joined
 }
 
 /**
- * Continuous microphone listener. Segments speech with a simple adaptive VAD,
- * encodes 16 kHz PCM WAV in the renderer, and hands it to the main process for
- * transcription (where the API key and offline Windows recognizer live).
+ * Continuous microphone listener. Captures contiguous audio with an adaptive VAD
+ * and short pre-roll, encodes 16 kHz PCM WAV in the renderer, and hands it to the
+ * main process for transcription (where the API key and offline recognizer live).
  */
 export function AssistantVoiceListener() {
   const settings = useOrbit((state) => state.snapshot?.settings)
   const setVoiceState = useOrbit((state) => state.setVoiceState)
   const t = useT()
+  const uiLanguage = useLanguage()
   const tRef = useRef(t)
   tRef.current = t
   const assistantBusyRef = useRef(false)
-  const language = languageOf(settings?.language)
+  const voicePreference = settings?.aiVoiceLanguage ?? 'auto'
+  const language =
+    voicePreference === 'en' || voicePreference === 'fr' || voicePreference === 'ja'
+      ? voicePreference
+      : uiLanguage
+  const cloudStt = settings?.aiMode === 'byok' && settings?.aiProvider !== 'ollama'
 
   useEffect(() => {
     return window.orbit.onAiEvent((event) => {
@@ -83,18 +100,23 @@ export function AssistantVoiceListener() {
       return
     }
 
+    const silenceEndMs = cloudStt ? 650 : 520
+    const maxSegmentMs = cloudStt ? 15_000 : 10_000
     let cancelled = false
     let stream: MediaStream | null = null
     let context: AudioContext | null = null
     let timer: number | null = null
     let errorTimer: number | null = null
     let inFlight = false
-    let noiseFloor = 0.006
+    let noiseFloor = 0.005
     let active = false
     let voicedMs = 0
     let silenceMs = 0
     let segmentStart = 0
-    let samples: number[] = []
+    let chunks: Float32Array[] = []
+    let chunkSamples = 0
+    let preroll: Float32Array[] = []
+    let prerollSamples = 0
 
     const fail = (message: string) => {
       if (cancelled) return
@@ -152,24 +174,37 @@ export function AssistantVoiceListener() {
       context = new AudioCtor()
       const source = context.createMediaStreamSource(stream)
       const analyser = context.createAnalyser()
-      analyser.fftSize = 1024
+      analyser.fftSize = ANALYSER_FFT
       source.connect(analyser)
       const frame = new Float32Array(analyser.fftSize)
       const sampleRate = context.sampleRate
+      const maxPrerollSamples = Math.round((PREROLL_MS / 1000) * sampleRate)
+      let lastTickAt = performance.now()
       setVoiceState('listening')
 
       timer = window.setInterval(() => {
         if (cancelled || !context || context.state === 'closed') return
         analyser.getFloatTimeDomainData(frame)
-        let sum = 0
-        for (let i = 0; i < frame.length; i++) sum += frame[i]! * frame[i]!
-        const rms = Math.sqrt(sum / frame.length)
         const now = performance.now()
+        const elapsed = Math.max(1, now - lastTickAt)
+        lastTickAt = now
+        // Take exactly the samples captured since the last tick from the tail of
+        // the overlapping analyser buffer so no audio is dropped between ticks.
+        const take = Math.min(frame.length, Math.round((elapsed / 1000) * sampleRate))
+        const chunk = frame.subarray(frame.length - take)
+        let sum = 0
+        for (let i = 0; i < chunk.length; i++) sum += chunk[i]! * chunk[i]!
+        const rms = Math.sqrt(sum / chunk.length)
 
         if (!active) {
-          noiseFloor = noiseFloor * 0.96 + Math.min(rms, 0.05) * 0.04
+          noiseFloor = noiseFloor * 0.995 + Math.min(rms, 0.05) * 0.005
+          preroll.push(Float32Array.from(chunk))
+          prerollSamples += chunk.length
+          while (preroll.length > 1 && prerollSamples > maxPrerollSamples) {
+            prerollSamples -= preroll.shift()!.length
+          }
         }
-        const threshold = Math.max(0.014, noiseFloor * 3.2)
+        const threshold = Math.max(0.008, noiseFloor * 2.5)
 
         if (rms > threshold) {
           if (!active) {
@@ -177,22 +212,27 @@ export function AssistantVoiceListener() {
             voicedMs = 0
             silenceMs = 0
             segmentStart = now
-            samples = []
+            chunks = preroll.slice()
+            chunkSamples = prerollSamples
+            preroll = []
+            prerollSamples = 0
           }
-          voicedMs += TICK_MS
+          voicedMs += elapsed
           silenceMs = 0
         } else if (active) {
-          silenceMs += TICK_MS
+          silenceMs += elapsed
         }
 
         if (!active) return
-        for (let i = 0; i < frame.length; i++) samples.push(frame[i]!)
+        chunks.push(Float32Array.from(chunk))
+        chunkSamples += chunk.length
 
-        if (silenceMs >= SILENCE_END_MS || now - segmentStart >= MAX_SEGMENT_MS) {
-          const clip = Float32Array.from(samples)
+        if (silenceMs >= silenceEndMs || now - segmentStart >= maxSegmentMs) {
+          const clip = joinChunks(chunks, chunkSamples)
           const speechMs = voicedMs
           active = false
-          samples = []
+          chunks = []
+          chunkSamples = 0
           if (speechMs < MIN_SPEECH_MS) return
           void submit(clip, sampleRate)
         }
@@ -209,7 +249,7 @@ export function AssistantVoiceListener() {
       void context?.close().catch(() => undefined)
       setVoiceState('idle')
     }
-  }, [settings?.aiVoiceListening, language, setVoiceState])
+  }, [settings?.aiVoiceListening, language, cloudStt, setVoiceState])
 
   return null
 }

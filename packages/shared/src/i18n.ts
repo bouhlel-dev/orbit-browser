@@ -223,6 +223,8 @@ const en = {
   'settings.aiVoiceListening': 'Voice listening',
   'settings.aiVoiceListeningHint':
     'Listen for voice instructions and send them to the assistant automatically. Gemini BYOK gives the most accurate transcription; Windows offline recognition works without a key.',
+  'settings.aiVoiceLanguage': 'Voice language',
+  'settings.aiVoiceLanguage.auto': 'Same as interface',
   'ai.voiceOn': 'Voice listening on',
   'ai.voiceOff': 'Voice listening off',
   'ai.listeningForVoice': 'Listening for your voice…',
@@ -457,6 +459,8 @@ const fr: Dictionary = {
   'settings.aiVoiceListening': 'Écoute vocale',
   'settings.aiVoiceListeningHint':
     'Écoute les instructions vocales et les envoie automatiquement à l’assistant. Gemini BYOK offre la meilleure précision ; la reconnaissance hors ligne Windows fonctionne sans clé.',
+  'settings.aiVoiceLanguage': 'Langue de la voix',
+  'settings.aiVoiceLanguage.auto': 'Comme l’interface',
   'ai.voiceOn': 'Écoute vocale activée',
   'ai.voiceOff': 'Écoute vocale désactivée',
   'ai.listeningForVoice': 'À l’écoute de votre voix…',
@@ -686,6 +690,8 @@ const ja: Dictionary = {
   'settings.aiVoiceListening': '音声リスニング',
   'settings.aiVoiceListeningHint':
     '音声の指示を常に聞き取り、自動でアシスタントに送信します。Gemini BYOK が最も正確で、Windows のオフライン認識はキーなしで動作します。',
+  'settings.aiVoiceLanguage': '音声の言語',
+  'settings.aiVoiceLanguage.auto': 'インターフェースと同じ',
   'ai.voiceOn': '音声リスニング オン',
   'ai.voiceOff': '音声リスニング オフ',
   'ai.listeningForVoice': '音声を聞き取り中…',

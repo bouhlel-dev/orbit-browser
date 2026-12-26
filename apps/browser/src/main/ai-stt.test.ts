@@ -111,7 +111,9 @@ describe('transcribeAudio', () => {
     expect(result).toEqual({ text: 'Open Wikipedia', source: 'gemini' })
     expect(requests).toHaveLength(1)
     expect(requests[0]!.headers['x-goog-api-key']).toBe(TEST_KEY)
-    expect(requests[0]!.body.toString('utf8')).toContain('"mime_type":"audio/wav"')
+    const body = requests[0]!.body.toString('utf8')
+    expect(body).toContain('"mime_type":"audio/wav"')
+    expect(body).toContain('verbatim in English')
     expect(result.text).not.toContain(TEST_KEY)
   })
 
@@ -138,6 +140,9 @@ describe('transcribeAudio', () => {
     expect(body).toContain('name="model"')
     expect(body).toContain('whisper-1')
     expect(body).toContain('name="language"')
+    expect(body).toContain('name="temperature"')
+    expect(body).toContain('name="prompt"')
+    expect(body).toContain('Wikipedia')
     expect(body).toContain('orbit-voice.wav')
   })
 

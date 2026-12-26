@@ -12,6 +12,7 @@ import {
   type Language,
   type LanguagePreference,
   type SearchStatus,
+  type Settings,
   type ThemePreference,
   type VisiCharacter,
   type WindowInfo,
@@ -40,6 +41,7 @@ export function SettingsPage() {
   const [endpointDraft, setEndpointDraft] = useState('')
   const [pageInteractionDraft, setPageInteractionDraft] = useState(true)
   const [voiceListeningDraft, setVoiceListeningDraft] = useState(true)
+  const [voiceLanguageDraft, setVoiceLanguageDraft] = useState<Settings['aiVoiceLanguage']>('auto')
 
   useEffect(() => {
     let cancelled = false
@@ -76,6 +78,7 @@ export function SettingsPage() {
       setEndpointDraft(settings.aiEndpoint)
       setPageInteractionDraft(settings.aiPageInteraction)
       setVoiceListeningDraft(settings.aiVoiceListening ?? true)
+      setVoiceLanguageDraft(settings.aiVoiceLanguage ?? 'auto')
     }
   }, [
     settings?.aiModel,
@@ -83,6 +86,7 @@ export function SettingsPage() {
     settings?.aiProvider,
     settings?.aiPageInteraction,
     settings?.aiVoiceListening,
+    settings?.aiVoiceLanguage,
   ])
 
   const custom = settings ? settings.searchTemplate !== DEFAULT_SEARCH_TEMPLATE : false
@@ -557,6 +561,30 @@ export function SettingsPage() {
               </label>
             </div>
           </div>
+
+          {voiceListeningDraft ? (
+            <div className="setting-row">
+              <div className="setting-row__text">
+                <span className="setting-row__label">{t('settings.aiVoiceLanguage')}</span>
+              </div>
+              <div className="setting-row__control">
+                <Segmented<Settings['aiVoiceLanguage']>
+                  label={t('settings.aiVoiceLanguage')}
+                  value={voiceLanguageDraft}
+                  onChange={(aiVoiceLanguage) => {
+                    setVoiceLanguageDraft(aiVoiceLanguage)
+                    update({ aiVoiceLanguage })
+                  }}
+                  options={[
+                    { value: 'auto', label: t('settings.aiVoiceLanguage.auto') },
+                    { value: 'en', label: NATIVE_LANGUAGE.en },
+                    { value: 'fr', label: NATIVE_LANGUAGE.fr },
+                    { value: 'ja', label: NATIVE_LANGUAGE.ja },
+                  ]}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 

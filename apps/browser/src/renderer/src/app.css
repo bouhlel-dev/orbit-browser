@@ -2523,7 +2523,8 @@ code {
   .jump,
   .omnibox__results,
   .home-card,
-  .search-page__status {
+  .search-page__status,
+  .assistant-presence__character {
     animation: none;
   }
 }/* Milestone 3: Shield controls */
@@ -2659,6 +2660,26 @@ code {
 .assistant-presence__character:focus-visible {
   outline: 2px solid var(--orbit-accent);
   outline-offset: 3px;
+}
+
+@keyframes orbit-reaction-odd {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-8px) scale(1.04) rotate(-2deg); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes orbit-reaction-even {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-8px) scale(1.04) rotate(2deg); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.assistant-presence__character.is-reacting-odd {
+  animation: orbit-reaction-odd 240ms var(--motion-easing-standard);
+}
+
+.assistant-presence__character.is-reacting-even {
+  animation: orbit-reaction-even 240ms var(--motion-easing-standard);
 }
 
 .assistant-presence__glow {

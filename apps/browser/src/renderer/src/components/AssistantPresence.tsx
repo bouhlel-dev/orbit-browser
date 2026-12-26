@@ -1,8 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AiActivity, AiEvent, AiStatus } from '@orbit/shared'
-import { createVisi, expressTool, Visi, type VisiStore } from 'visi-react'
+import { createVisi, expressTool, Visi, type AccentName, type VisiStore } from 'visi-react'
 import { Icon, OrbitMark } from '@orbit/ui-theme'
 import { useOrbit, useT } from '../state'
+
+// One distinct gesture per click before the angry stage.
+const CLICK_ACCENTS: readonly AccentName[] = [
+  'up-nod',
+  'soft-nod',
+  'tilt',
+  'small-beat',
+  'body-lift',
+  'hard-nod',
+  'look-away',
+  'glance',
+  'lean-in',
+  'reverse',
+  'gap',
+  'hold',
+]
 
 function applyActivity(visi: VisiStore<string>, activity: AiActivity): void {
   switch (activity) {
@@ -31,6 +47,16 @@ function applyStatus(visi: VisiStore<string>, status: AiStatus): void {
   else visi.idle()
 }
 
+type ClickMood = 'calm' | 'delighted' | 'deflated' | 'angry'
+
+// Normal for 2 clicks, then growing steps: having fun (4 clicks), sad (6), angry (13+).
+function clickMood(count: number): ClickMood {
+  if (count >= 13) return 'angry'
+  if (count >= 7) return 'deflated'
+  if (count >= 3) return 'delighted'
+  return 'calm'
+}
+
 export function AssistantPresence() {
   const t = useT()
   const settings = useOrbit((state) => state.snapshot?.settings)
@@ -50,6 +76,12 @@ export function AssistantPresence() {
   })
   const clickCountRef = useRef(0)
   const clickTimerRef = useRef<number | null>(null)
+  const statusRef = useRef<AiStatus>('idle')
+  const [reactionCount, setReactionCount] = useState(0)
+
+  useEffect(() => {
+    statusRef.current = status
+  }, [status])
 
   useEffect(
     () => () => {
@@ -63,24 +95,25 @@ export function AssistantPresence() {
     if (clickTimerRef.current) window.clearTimeout(clickTimerRef.current)
     clickTimerRef.current = window.setTimeout(() => {
       clickCountRef.current = 0
-    }, 2400)
+      if (statusRef.current === 'idle') visi.idle()
+    }, 6000)
 
     const n = clickCountRef.current
-    // Normal -> having fun -> sad -> angry as repeated clicks pile up.
-    if (n >= 12) {
-      visi.feel('angry', { hold: 1.6, over: 0.2 })
-      visi.speak()
-      visi.accent('shake', { size: 1.5, speed: 1.4 })
-    } else if (n >= 8) {
-      visi.feel('deflated', { hold: 1.2, over: 0.25 })
-      visi.idle()
-    } else if (n >= 4) {
-      visi.feel('delighted', { hold: 1, over: 0.25 })
-      visi.speak()
-    } else {
-      visi.feel('calm', { hold: 0.5 })
-      visi.idle()
-    }
+    const mood = clickMood(n)
+    setReactionCount(n)
+    if (mood === 'angry') visi.feel('angry', { hold: 1.6, over: 0.2 })
+    else if (mood === 'deflated') visi.feel('deflated', { hold: 1.1, over: 0.25 })
+    else if (mood === 'delighted') visi.feel('delighted', { hold: 0.9, over: 0.2 })
+    else visi.feel('calm', { hold: 0.6, over: 0.2 })
+
+    // Accents play while speaking; a distinct gesture fires on every click.
+    visi.speak()
+    const accent = n >= 13 ? 'shake' : CLICK_ACCENTS[(n - 1) % CLICK_ACCENTS.length]
+    visi.accent(accent, {
+      size: n >= 13 ? 1.5 : 1,
+      speed: n >= 13 ? 1.4 : 1.6,
+      side: n % 2 === 0 ? 'right' : 'left',
+    })
   }
 
   const newChat = () => {
@@ -133,7 +166,8 @@ export function AssistantPresence() {
     <div className="assistant-presence" data-testid="assistant-presence">
       <button
         type="button"
-        className="assistant-presence__character"
+        className={`assistant-presence__character ${reactionCount ? (reactionCount % 2 ? 'is-reacting-odd' : 'is-reacting-even') : ''}`}
+        data-mood={clickMood(reactionCount)}
         onClick={handleCharacterClick}
         aria-label={t('ai.poke')}
         title={t('ai.poke')}

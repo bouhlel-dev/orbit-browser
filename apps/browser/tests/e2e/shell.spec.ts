@@ -191,7 +191,20 @@ test('opens the assistant panel and exposes AI settings with mode toggle and cha
     }),
   )
   await page.evaluate(() => window.orbit.omnibox.open('orbit://home'))
-  await page.locator('.assistant-presence__character').click()
+  const character = page.locator('.assistant-presence__character')
+  await character.click()
+  await expect(character).toHaveClass(/is-reacting-odd/)
+  await expect(character).toHaveAttribute('data-mood', 'calm')
+  await character.click()
+  await expect(character).toHaveClass(/is-reacting-even/)
+  await expect(character).toHaveAttribute('data-mood', 'calm')
+  await character.click()
+  await expect(character).toHaveClass(/is-reacting-odd/)
+  await expect(character).toHaveAttribute('data-mood', 'delighted')
+  for (let i = 0; i < 4; i++) await character.click({ force: true })
+  await expect(character).toHaveAttribute('data-mood', 'deflated')
+  for (let i = 0; i < 6; i++) await character.click({ force: true })
+  await expect(character).toHaveAttribute('data-mood', 'angry')
   await expect(page.getByTestId('assistant-panel')).toHaveCount(0)
 
   await page.evaluate(() => window.orbit.commands.run('toggle-assistant'))
@@ -240,6 +253,15 @@ test('opens the assistant panel and exposes AI settings with mode toggle and cha
       page.evaluate(() => window.orbit.getState().then((s) => s.settings.aiPageInteraction)),
     )
     .toBe(false)
+
+  const voiceLanguage = aiSettings.getByRole('radiogroup', { name: 'Voice language' })
+  await voiceLanguage.getByRole('radio', { name: 'Français' }).click()
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.orbit.getState().then((s) => s.settings.aiVoiceLanguage)),
+    )
+    .toBe('fr')
+  await voiceLanguage.getByRole('radio', { name: 'Same as interface' }).click()
 
   // Restore defaults for the following demo tool tests.
   await page.evaluate(() =>

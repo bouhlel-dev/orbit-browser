@@ -127,6 +127,7 @@ export const invokeSchemas = {
       aiCharacter: z.enum(VISI_CHARACTERS).optional(),
       aiPageInteraction: z.boolean().optional(),
       aiVoiceListening: z.boolean().optional(),
+      aiVoiceLanguage: z.enum(['auto', 'en', 'fr', 'ja']).optional(),
     })
     .strict(),
 

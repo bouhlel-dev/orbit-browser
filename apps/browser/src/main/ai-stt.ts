@@ -47,6 +47,18 @@ const SAPI_CULTURES: Record<'en' | 'fr' | 'ja', string> = {
   ja: 'ja-JP',
 }
 
+const LANGUAGE_NAMES: Record<'en' | 'fr' | 'ja', string> = {
+  en: 'English',
+  fr: 'French',
+  ja: 'Japanese',
+}
+
+const STT_HINTS: Record<'en' | 'fr' | 'ja', string> = {
+  en: 'Orbit, Orbito, open, search, new tab, close tab, bookmarks, history, Wikipedia, YouTube, GitHub.',
+  fr: 'Orbit, Orbito, ouvrir, rechercher, nouvel onglet, fermer l’onglet, favoris, historique, Wikipédia, YouTube, GitHub.',
+  ja: 'Orbit, Orbito, 開いて, 検索, 新しいタブ, タブを閉じる, ブックマーク, 履歴, Wikipedia, YouTube, GitHub。',
+}
+
 export interface TranscribeOptions {
   audioBase64: string
   language: 'en' | 'fr' | 'ja'
@@ -109,7 +121,7 @@ async function transcribeGemini(
           role: 'user',
           parts: [
             {
-              text: `Transcribe the spoken words in this audio verbatim in ${language}. Return only the transcript, without quotes, labels, or commentary. If there is no speech, return an empty string.`,
+              text: `Transcribe the spoken words in this audio verbatim in ${LANGUAGE_NAMES[language]}. This is a voice command for a web browser; common terms include ${STT_HINTS[language]} Keep proper nouns and technical terms exactly as spoken. Return only the transcript, without quotes, labels, or commentary. If there is no speech, return an empty string.`,
             },
             { inline_data: { mime_type: 'audio/wav', data: audioBase64 } },
           ],
@@ -150,6 +162,8 @@ async function transcribeOpenAiCompatible(
   form.append('file', new Blob([new Uint8Array(buffer)], { type: 'audio/wav' }), 'orbit-voice.wav')
   form.append('model', model)
   form.append('language', language)
+  form.append('temperature', '0')
+  form.append('prompt', STT_HINTS[language])
   const response = await fetch(url, {
     method: 'POST',
     headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {},

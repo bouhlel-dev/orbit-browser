@@ -115,6 +115,8 @@ export interface Settings {
   aiPageInteraction: boolean
   /** Continuously listen for voice instructions and send them to the assistant. */
   aiVoiceListening: boolean
+  /** Speech recognition language; 'auto' follows the UI language. */
+  aiVoiceLanguage: 'auto' | 'en' | 'fr' | 'ja'
 }
 
 /** A visible assistant turn. Never contains credentials. */
@@ -213,6 +215,7 @@ export const defaultSettings: Settings = {
   aiCharacter: 'lantern',
   aiPageInteraction: true,
   aiVoiceListening: true,
+  aiVoiceLanguage: 'auto',
 }
 
 /** Resolve the Chat Completions URL for a provider and optional custom endpoint. */
