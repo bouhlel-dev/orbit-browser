@@ -1,8 +1,11 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings, type Settings } from '@orbit/shared'
 import { transcribeAudio } from './ai-stt'
+
+// Windows SAPI fallback starts a PowerShell process; cold CI runners can take >5s.
+vi.setConfig({ testTimeout: 25_000 })
 
 const servers: Server[] = []
 const TEST_KEY = 'test-secret-orbit-key-12345'
