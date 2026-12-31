@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Orbito AI assistant: Visi character, browser tool control, offline demo mode, Gemini/OpenAI-compatible BYOK (key in main-process `safeStorage`).
+- Voice control: contiguous mic capture, VAD, main-process STT (Gemini/Whisper-compatible + Windows SAPI fallback), and explicit voice language setting.
+- Incognito tabs: ephemeral partition, no history/session restore writes, cleared on last incognito tab close.
+- UX updates: Orbito reactions, `+` new-chat, mic toggle, AI settings, refreshed screenshots/demo.
+
 ## 0.1.1
 
 - Windows + GitHub release wiring: electron-updater (GitHub Releases), unsigned NSIS packaging verified.

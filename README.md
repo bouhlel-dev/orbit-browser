@@ -7,7 +7,7 @@
 <p align="center">A browser where everything orbits around you.</p>
 
 <p align="center">
-  <a href="https://github.com/bouhlel-dev/orbit-browser/releases/download/v0.1.1/Orbit-Setup-0.1.1-x64.exe">
+  <a href="https://github.com/bouhlel-dev/orbit-browser/releases/download/v0.2.0/Orbit-Setup-0.2.0-x64.exe">
     <img src="https://img.shields.io/badge/Download-Orbit%20for%20Windows-6750A4?style=for-the-badge&logo=github" alt="Download Orbit for Windows" />
   </a>
 </p>
@@ -16,16 +16,20 @@
   <sub>Windows x64 · unsigned NSIS installer · <a href="https://github.com/bouhlel-dev/orbit-browser/releases/latest">release notes and checksums</a></sub>
 </p>
 
+<p align="center">
+  <sub><strong>v0.2.0</strong> is the AI/Orbito release. <a href="https://github.com/bouhlel-dev/orbit-browser/releases/tag/v0.1.1">v0.1.1</a> remains available as the previous stable (non-AI) release.</sub>
+</p>
+
 Orbit is a desktop browser built on Electron and Chromium. It replaces the
 classic chrome with **Orbits** - colour-coded workspaces that keep tabs,
 history and bookmarks in their own ring. The interface follows Material Design
 3 with a generated, orbit-themed palette, and ships in English, French and
 Japanese.
 
-> **Status: v0.1.1 - Windows + GitHub Releases (unsigned).** Orbit ships an
-> NSIS installer via GitHub Releases and uses `electron-updater` for packaged
-> update checks. Code signing is not configured yet, so Windows may show an
-> “unknown publisher” warning. macOS/Linux builds are still manual.
+> **Status: v0.2.0 - Orbito AI + incognito + voice (Windows, unsigned).** Orbit
+> ships an NSIS installer via GitHub Releases and uses `electron-updater` for
+> packaged update checks. Code signing is not configured yet, so Windows may
+> show an "unknown publisher" warning. macOS/Linux builds are still manual.
 
 ## Preview
 
@@ -36,28 +40,40 @@ Japanese.
 All screenshots and the demo are captured in **Eclipse** (true-black) mode
 from the real Electron shell with `pnpm --filter @orbit/browser media`.
 
-![1. Home — Eclipse](docs/media/01-home.png)
+![1. Home with Orbito - Eclipse](docs/media/01-home.png)
 
-![2. Settings — Eclipse](docs/media/02-settings.png)
+![2. Orbito assistant - Eclipse](docs/media/02-assistant.png)
 
-![3. Jump palette — Eclipse](docs/media/03-jump.png)
+![3. AI settings - Eclipse](docs/media/03-settings.png)
 
-![4. Local search — Eclipse](docs/media/04-search.png)
+![4. Jump palette - Eclipse](docs/media/04-jump.png)
 
-![5. Shield — Eclipse](docs/media/05-shield.png)
+![5. Local search - Eclipse](docs/media/05-search.png)
 
-![6. Workspaces — Eclipse](docs/media/06-orbits.png)
+![6. Shield - Eclipse](docs/media/06-shield.png)
+
+![7. Incognito tab - Eclipse](docs/media/07-incognito.png)
 
 ## Highlights
 
+- **Orbito, the in-browser assistant.** A Visi-powered character on Home that
+  can navigate, open/close tabs, manage bookmarks/history, search, read page
+  text, and click/type/scroll (with a Settings toggle). Bring your own key
+  (Gemini or any OpenAI-compatible endpoint) or use offline demo mode. The API
+  key stays in the main process via `safeStorage`.
+- **Voice control.** Always-on mic listening with contiguous capture, VAD, and
+  main-process transcription (Gemini BYOK for accuracy, Windows offline SAPI as
+  a fallback). Voice language can follow the UI or be set explicitly.
 - **Chromium engine, Orbit chrome.** Each tab is a real `WebContentsView`;
   Orbit never ships its own renderer engine.
 - **Orbits (workspaces).** Six preset accents, ring markers in the rail,
-  `Ctrl+1…6` switching, and a separate session partition per Orbit.
+  `Ctrl+1–6` switching, and a separate session partition per Orbit.
+- **Incognito tabs.** Ephemeral `orbit-incognito` partition, no history or
+  session restore writes, and data cleared when the last incognito tab closes.
 - **Fast omnibox.** URL/file/search normalisation plus fuzzy ranking over
   history, bookmarks and open tabs. No network round-trip.
 - **Jump palette.** `Ctrl+Space` finds a tab, bookmark or URL from anywhere.
-- **Material Design 3.** Every colour is a generated M3 role — no hard-coded
+- **Material Design 3.** Every colour is a generated M3 role - no hard-coded
   hex in the UI. Light, dark and true-black **Eclipse** themes.
 - **Local data.** History, bookmarks, workspaces, settings and the session live
   in a local SQLite database (sql.js). Nothing leaves the machine.
@@ -104,12 +120,14 @@ If Electron's binary was skipped during install, run
 | `Ctrl/Cmd+Space`                         | Open Jump                |
 | `Ctrl/Cmd+L`, `F6`                       | Focus the omnibox        |
 | `Ctrl/Cmd+T` / `Ctrl/Cmd+W`              | New tab / close tab      |
+| `Ctrl/Cmd+Shift+N`                       | New incognito tab        |
+| `Ctrl/Cmd+Shift+A`                       | Toggle Orbito assistant  |
 | `Ctrl/Cmd+R` / `Ctrl/Cmd+Shift+R`        | Reload / hard reload     |
 | `Ctrl/Cmd+H`                             | History                  |
 | `Ctrl/Cmd+Shift+O`                       | Bookmarks                |
 | `Ctrl/Cmd+,`                             | Settings                 |
 | `Ctrl/Cmd+Tab` / `Ctrl/Cmd+Shift+Tab`    | Next / previous tab      |
-| `Ctrl/Cmd+1…6`                           | Switch Orbit             |
+| `Ctrl/Cmd+1–6`                           | Switch Orbit             |
 | `Ctrl/Cmd++`, `Ctrl/Cmd+-`, `Ctrl/Cmd+0` | Zoom in / out / reset    |
 | `Alt+←`, `Alt+→`                         | Back / forward           |
 | `Enter` / `Ctrl/Cmd+Enter` in omnibox    | Open here / in a new tab |
@@ -122,7 +140,7 @@ when the UI has focus, and the main process handles them when a web view does.
 
 ```
 apps/browser            Electron app (main, preload, React chrome renderer)
-  src/main              window, TabManager, SQLite store, validated IPC
+  src/main              window, TabManager, SQLite store, validated IPC, AI/STT
   src/renderer          Orbit UI (React 19 + zustand)
   tests/e2e             Playwright suite against the packaged entry
 packages/core           Rust-backed URL/omnibox core with JS fallback
@@ -146,6 +164,7 @@ The wider monorepo (`apps/search-web`, `crates/*`, `services/*`, `eval/`,
 - **M4 local search:** in-memory local index over history/bookmarks/open tabs; omnibox suggestions and `orbit://search` use local matches.
 - **M5 Orbit Search slice:** search service (`services/search`) with a local crawler/index pipeline (SQLite store, robots/politeness, freshness, enqueue API) + search web app (`apps/search-web`); browser can fetch web-index results via validated IPC with safe fallback.
 - **M6 packaging/releases:** electron-builder config/scripts, unsigned Windows NSIS installer, GitHub Releases publishing, `electron-updater`, release checklist.
+- **AI/Orbito (v0.2.0):** in-browser Visi assistant with browser tool control, offline demo mode, Gemini/OpenAI-compatible BYOK, continuous voice listening + main-process STT, and incognito tabs. `v0.1.1` remains the previous stable non-AI release.
 
 ## Known limits
 
@@ -153,6 +172,7 @@ The wider monorepo (`apps/search-web`, `crates/*`, `services/*`, `eval/`,
 - No code signing/notarization yet; Windows installers are unsigned and may trigger SmartScreen warnings.
 - macOS/Linux release artifacts are not published automatically.
 - Native Rust N-API build needs a Windows `libnode` import library on this machine; JS fallback is active.
+- Windows offline speech recognition (SAPI) is a low-accuracy fallback; Gemini BYOK is the accurate voice path.
 - No extensions, sync, downloads UI, tab groups, profiles, or crash reporting.
 
 ## Security posture
@@ -164,6 +184,8 @@ The wider monorepo (`apps/search-web`, `crates/*`, `services/*`, `eval/`,
   is no `ipcMain.on` wildcard surface.
 - Web tabs use `persist:orbit-<id>` partitions; navigation is restricted to
   `http(s)` (plus `orbit:` internally), and permission requests are denied.
+- AI API keys are stored via `safeStorage` in the main process and never sent
+  to renderer snapshots.
 
 See [docs/design.md](docs/design.md) for the full model and
 [BENCHMARKS.md](BENCHMARKS.md) for measured numbers.
